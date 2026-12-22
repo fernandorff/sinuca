@@ -2,7 +2,7 @@
 
 **Goal:** `npm run ide` opens a page where the 19 test shots play on the game's own table, with play, pause, stop, one step forward and back, a timeline to drag, slow motion and two views.
 
-**Done on Dec 22 2026.** The 19 shots play to the end with no error; paused in the middle of a flash, a fall and the move of the cue, two pictures 2 s apart are equal; 0.1x, 0.25x, 1x and 2x measured 0.1, 0.25, 1 and 2.001 against the real clock; the game's bundle is the same file as before (`index-DapMdFm0.js`). **[as built]** The speeds on the screen are the real ones of the ball: the `v` of an event is only the part that goes against the rail or the other ball.
+**Done on Dec 22 2026.** The 19 shots play to the end with no error; paused in the middle of a flash, a fall and the move of the cue, two pictures 2 s apart are equal; 0.1x, 0.25x, 1x and 2x measured 0.1, 0.25, 1 and 2 against the real clock; the game's bundle is the same file as before (`index-DapMdFm0.js`). **[as built]** The speeds on the screen are the real ones of the ball: the `v` of an event is only the part that goes against the rail or the other ball.
 
 **Approach:** two pages. `tools/lab/` is the table: the game's `createScene` and `simulate`, plain TypeScript, inside an iframe. `tools/ide/` is the shell: React and Tailwind. They talk by `postMessage`, typed once. Both work out the shot by themselves with the same function, so only the time travels between them.
 

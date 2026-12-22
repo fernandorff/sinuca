@@ -35,9 +35,10 @@ export function createPlayer(duration: number) {
     toggle() {
       if (running) paused = !paused;
     },
-    // a step or a jump always leaves it paused, on the moment asked
+    // a step or a jump always leaves it paused, on the moment asked. A step stays between the hit of the cue and the last ball:
+    // before and after nothing moves, and the button would look broken
     step(by: 1 | -1) {
-      this.seek(t + by * STEP);
+      this.seek(Math.min(duration, Math.max(0, t + by * STEP)));
     },
     seek(to: number) {
       running = true;

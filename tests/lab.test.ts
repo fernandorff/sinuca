@@ -92,6 +92,14 @@ describe('o tempo do laboratório', () => {
     expect([p.t, p.paused]).toEqual([1 + STEP, true]);
     p.step(-1);
     expect(p.t).toBeCloseTo(1, 9);
+    p.stop();
+    p.step(1);
+    expect(p.t).toBe(0); // parado, o primeiro passo já é a batida do taco
+    p.step(1);
+    expect(p.t).toBe(STEP);
+    p.seek(99);
+    p.step(-1);
+    expect(p.t).toBe(5);
     p.seek(99);
     expect(p.t).toBe(5 + AFTER);
     p.seek(-99);
