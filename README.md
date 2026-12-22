@@ -1,43 +1,45 @@
 # Sinuquinha do Pix
 
-Sinuca 3D online para jogar com os amigos direto no navegador, sem conta: cria a mesa, manda o link e joga. Até 8 pessoas por mesa, quem não está jogando assiste ao vivo.
+🌐 **English** · [Português](README.pt-BR.md)
 
-**Jogar:** https://sinuca.fernandorffdev.com
+Online 3D pool to play with friends in the browser, no account needed: create a table, send the link and play. Up to 8 people per table, and whoever is not playing watches live. The interface is in Portuguese.
 
-## O que tem
+**Play:** https://sinuca.fernandorffdev.com
 
-- 6 modos: **Bola 8**, **Sinuca brasileira** (bolas 1 a 7), **Snooker** (15 vermelhas), **Snooker com poderes**, **Mata-mata** (sinuca de bar: 4 vermelhas e 4 amarelas, 1x1 ou 2x2) e **Mesa livre**
-- Física própria e determinística: efeito na branca (alto, baixo, lados), atrito entre bolas ("throw"), tabelas e caçapas com medidas da WPA
-- Mira com bola fantasma e a linha do caminho já com o efeito; quem assiste vê ao vivo a mira, a força e o ponto de efeito de quem está na vez
-- Até 8 jogadores revezando; bola 8 e mata-mata em times; jogo solo em todos os modos
-- Mesa com lobby e link `/#ABCD`, nova partida sem sair da mesa, log das jogadas, voto para expulsar e para deixar entrar, limite de tempo por jogada (taca sozinho quando o tempo acaba)
-- Vídeo do YouTube da mesa (todo mundo ouve, um por vez, qualquer um troca), música e sons gerados no navegador
-- Snooker com poderes: cada cor encaçapada dá um poder para guardar (Caçapa gigante, Bola explosiva, Mesa de gelo, Pontos em dobro)
+![Aiming the break shot: the ghost ball and the predicted paths of both balls](docs/media/aiming.png)
+
+## Features
+
+- 6 modes: **8-ball**, **Brazilian sinuca** (balls 1 to 7), **Snooker** (15 reds), **Snooker with powers**, **Mata-mata** (Brazilian bar pool: 4 reds and 4 yellows, 1v1 or 2v2) and **Free table**
+- Custom deterministic physics: spin on the cue ball (top, back, side), ball-to-ball friction ("throw"), cushions and pockets with WPA measurements
+- Aiming with a ghost ball and a path line that already includes the spin; spectators see the aim, power and spin of the current player live
+- Up to 8 players taking turns; teams in 8-ball and Mata-mata; solo play in every mode
+- Tables with a lobby and a `/#ABCD` link, rematch without leaving the table, shot log, votes to kick and to let people in, and a shot clock that plays for you when time runs out
+- A shared YouTube video per table, with music and sound effects generated in the browser
 
 ## Stack
 
-- **Cliente:** TypeScript, Vite, Three.js (WebGL), interface em HTML/CSS puros, Web Audio
-- **Servidor:** Cloudflare Workers + Durable Objects (um objeto por mesa, com SQLite e WebSocket com hibernação; um objeto para a lista de mesas)
-- **Ao vivo para todos:** o navegador de quem taca simula a jogada; o servidor confere, grava e manda o resultado para todos pelo WebSocket. Como a física só usa `+ - * /` e raiz quadrada, todo navegador chega na mesma posição das bolas
-- **Testes:** Vitest (física, regras, protocolo, mesa) e teste rápido contra uma mesa de verdade (`scripts/smoke.mjs`)
+- **Client:** TypeScript, Vite, Three.js (WebGL), plain HTML/CSS interface, Web Audio
+- **Server:** Cloudflare Workers + Durable Objects (one object per table, with SQLite and hibernating WebSockets; one object for the table list)
+- **Live for everyone:** the browser of the player who shoots simulates the shot; the server checks it, stores it and sends the result to everyone over WebSocket. The physics only uses `+ - * /` and square roots, so every browser reaches the same ball positions
+- **Tests:** Vitest (physics, rules, protocol, table) and a quick check against a real table (`scripts/smoke.mjs`)
 
-## Rodar
+## Run
 
 ```bash
 npm ci
-npx vite build && npx wrangler dev   # servidor + cliente em http://localhost:8787
-npx vitest run                       # testes
+npx vite build && npx wrangler dev   # server + client at http://localhost:8787
+npx vitest run                       # tests
 ```
 
-Várias pessoas num navegador só: `http://localhost:8787/?as=ana`, `?as=bia`…
+To test with several people in one browser: `http://localhost:8787/?as=ana`, `?as=bia`…
 
-## Contribuir
+## Contributing
 
-- Regras do código para gente e para agentes de IA (Claude Code, Codex, Cursor): [CLAUDE.md](CLAUDE.md), também lido via [AGENTS.md](AGENTS.md)
-- Fluxo de Git, issues e PR: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Desenho original do jogo: [docs/superpowers/specs/2026-10-16-sinuca-design.md](docs/superpowers/specs/2026-10-16-sinuca-design.md)
-- O jogo no ar é publicado sozinho a cada envio para o `main` (pipeline Produção)
+- Code rules: [CLAUDE.md](CLAUDE.md), also read through [AGENTS.md](AGENTS.md) (in Portuguese)
+- Git flow, issues and PRs: [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese)
+- Original game design: [docs/superpowers/specs/2026-10-16-sinuca-design.md](docs/superpowers/specs/2026-10-16-sinuca-design.md) (in Portuguese)
 
-## Créditos
+## Credits
 
-Sem assets de terceiros: mesa, bolas e taco são geometria do Three.js; músicas e sons são compostos na hora com Web Audio.
+No third-party assets: the table, balls and cue are Three.js geometry, and the music and sounds are composed on the fly with Web Audio.
