@@ -1,6 +1,8 @@
 // Física 2D determinística: só + - * / e Math.sqrt, passo fixo.
 // Seno, cosseno, atan2 e hypot ficam fora daqui: não arredondam igual em todos os navegadores.
 import { POOL, type BallPos, type Table } from './table.ts';
+import modes from './data/modes.json' with { type: 'json' };
+import physicsFile from './data/physics.json' with { type: 'json' };
 
 // poderes do modo Snooker com poderes (decisão do Fernando, 17/10/2026); cada um vale para uma tacada
 export type Item = 'giant' | 'bomb' | 'ice' | 'double';
@@ -12,18 +14,18 @@ export type SimEvent =
   | { step: number; kind: 'hit'; a: number; b: number; v?: number }
   | { step: number; kind: 'cushion'; ball: number; v?: number }
   | { step: number; kind: 'pocket'; ball: number; pocket: number };
+// os números que se ajustam: slideFriction e rollFriction (bola no pano, deslizando e rolando), ballReturn e
+// cushionReturn (quanto da velocidade volta), ballFriction (limita o desvio, throw, da bola acertada a uns 3°),
+// cushionSpin (efeito na saída da tabela), maxSpeed (m/s na força 100%), followDraw e sideSpin (o ponto de efeito
+// vira giro) e sideFade (quanto do efeito lateral sobra a cada passo). Gravidade, passo e frações da bola maciça
+// são fatos e ficam no código
+export type Physics = typeof physicsFile;
+export const PHYSICS: Physics = physicsFile;
 // w = velocidade do ponto de contato se a bola rolasse (ω×R); side = efeito lateral
 export type Body = BallPos & { vx: number; vy: number; wx: number; wy: number; side: number };
 
 const G = 9.81;
-const MU_S = 0.2;
-const MU_R = 0.01;
 const DT = 1 / 240;
-const MAX_SPEED = 6;
-const E_BALL = 0.95;
-// atrito entre bolas: limita o desvio (throw) da bola acertada a uns 3°
-const MU_BALL = 0.06;
-const E_CUSHION = 0.75;
 const REST = 0.005;
 const MAX_STEPS = 240 * 20;
 
@@ -36,6 +38,7 @@ export function simulate(
   shot: Shot,
   onStep?: (bodies: Body[], step: number) => void,
   table: Table = POOL,
+  physics: Physics = PHYSICS,
 ): { final: BallPos[]; events: SimEvent[]; frames: BallPos[][]; steps: number } {
   table = tableFor(table, shot.item);
   const ice = table.friction ?? 1;
@@ -47,12 +50,12 @@ export function simulate(
 
   const cue = bodies.find((b) => b.id === 0 && !b.pocketed);
   if (cue) {
-    const speed = shot.power * MAX_SPEED;
+    const speed = shot.power * physics.maxSpeed;
     cue.vx = shot.dx * speed;
     cue.vy = shot.dy * speed;
-    cue.wx = shot.dx * speed * shot.spinY * 1.2;
-    cue.wy = shot.dy * speed * shot.spinY * 1.2;
-    cue.side = shot.spinX * speed * 0.5;
+    cue.wx = shot.dx * speed * shot.spinY * physics.followDraw;
+    cue.wy = shot.dy * speed * shot.spinY * physics.followDraw;
+    cue.side = shot.spinX * speed * physics.sideSpin;
   }
 
   let step = 0;
@@ -62,12 +65,12 @@ export function simulate(
     let moving = false;
     for (const b of bodies) {
       if (b.pocketed) continue;
-      friction(b, ice);
+      friction(b, ice, physics);
       b.x += b.vx * DT;
       b.y += b.vy * DT;
       if (b.vx || b.vy || b.wx || b.wy) moving = true;
     }
-    collideBalls(bodies, step, events, table.R);
+    collideBalls(bodies, step, events, table.R, physics);
     if (shot.item === 'bomb' && !exploded) {
       const hit = events.find((e) => e.kind === 'hit' && e.step === step && (e.a === 0 || e.b === 0));
       if (hit?.kind === 'hit') {
@@ -75,7 +78,7 @@ export function simulate(
         explode(bodies, hit.a === 0 ? hit.b : hit.a);
       }
     }
-    for (const b of bodies) if (!b.pocketed) cushionsAndPockets(b, step, events, table);
+    for (const b of bodies) if (!b.pocketed) cushionsAndPockets(b, step, events, table, physics);
     onStep?.(bodies, step);
     if (step % 4 === 0) frames.push(snap());
     if (!moving) break;
@@ -88,14 +91,13 @@ export function simulate(
 
 // mesa: a mesa onde a tacada acontece, com o poder aplicado (caçapas dobradas ou atrito menor)
 export function tableFor(table: Table, item?: Item): Table {
-  if (item === 'giant') return { ...table, pockets: table.pockets.map((p) => ({ ...p, r: p.r * 2 })) };
-  if (item === 'ice') return { ...table, friction: 0.5 };
+  if (item === 'giant') return { ...table, pockets: table.pockets.map((p) => ({ ...p, r: p.r * modes.powers.giantPocket })) };
+  if (item === 'ice') return { ...table, friction: modes.powers.iceFriction };
   return table;
 }
 
 // bola explosiva: a bola que a branca acertou empurra as que estão em volta, mais forte quanto mais perto
-const BOMB_R = 0.4;
-const BOMB_V = 3;
+const { bombRadius: BOMB_R, bombSpeed: BOMB_V } = modes.powers;
 function explode(bodies: Body[], id: number) {
   const c = bodies.find((b) => b.id === id);
   if (!c) return;
@@ -111,9 +113,9 @@ function explode(bodies: Body[], id: number) {
   }
 }
 
-function friction(b: Body, f: number) {
-  const muS = MU_S * f;
-  const muR = MU_R * f;
+function friction(b: Body, f: number, physics: Physics) {
+  const muS = physics.slideFriction * f;
+  const muR = physics.rollFriction * f;
   const sx = b.vx - b.wx;
   const sy = b.vy - b.wy;
   const slip = len(sx, sy);
@@ -141,10 +143,10 @@ function friction(b: Body, f: number) {
     }
   }
   if (len(b.vx, b.vy) < REST && len(b.wx, b.wy) < REST) b.vx = b.vy = b.wx = b.wy = 0;
-  b.side *= 0.995;
+  b.side *= physics.sideFade;
 }
 
-function collideBalls(bodies: Body[], step: number, events: SimEvent[], R: number) {
+function collideBalls(bodies: Body[], step: number, events: SimEvent[], R: number, physics: Physics) {
   for (let i = 0; i < bodies.length; i++) {
     const a = bodies[i];
     if (a.pocketed) continue;
@@ -174,7 +176,7 @@ function collideBalls(bodies: Body[], step: number, events: SimEvent[], R: numbe
         const ny = dy / dc;
         const approach = rvx * nx + rvy * ny;
         // massas iguais: troca a componente normal; o giro (w) não muda, por isso existe puxada e seguida
-        const k = ((1 + E_BALL) / 2) * Math.min(0, approach);
+        const k = ((1 + physics.ballReturn) / 2) * Math.min(0, approach);
         a.vx += k * nx;
         a.vy += k * ny;
         b.vx -= k * nx;
@@ -185,7 +187,7 @@ function collideBalls(bodies: Body[], step: number, events: SimEvent[], R: numbe
         const tx = ny;
         const ty = -nx;
         const slip = -(rvx * tx + rvy * ty) + a.side + b.side;
-        const cap = -MU_BALL * k;
+        const cap = -physics.ballFriction * k;
         const jt = Math.max(-cap, Math.min(cap, slip / 7));
         b.vx += jt * tx;
         b.vy += jt * ty;
@@ -213,7 +215,7 @@ function collideBalls(bodies: Body[], step: number, events: SimEvent[], R: numbe
   }
 }
 
-function cushionsAndPockets(b: Body, step: number, events: SimEvent[], table: Table) {
+function cushionsAndPockets(b: Body, step: number, events: SimEvent[], table: Table, physics: Physics) {
   const { L, W, R, pockets } = table;
   for (let p = 0; p < pockets.length; p++) {
     const pk = pockets[p];
@@ -225,14 +227,14 @@ function cushionsAndPockets(b: Body, step: number, events: SimEvent[], table: Ta
     if (b.x < 0 || b.x > L || b.y < 0 || b.y > W) pocket(b, nearestPocket(b, pockets), step, events);
     return;
   }
-  if (b.x < R) cushion(b, 1, 0, R - b.x, step, events);
-  else if (b.x > L - R) cushion(b, -1, 0, b.x - (L - R), step, events);
-  if (b.y < R) cushion(b, 0, 1, R - b.y, step, events);
-  else if (b.y > W - R) cushion(b, 0, -1, b.y - (W - R), step, events);
+  if (b.x < R) cushion(b, 1, 0, R - b.x, step, events, physics);
+  else if (b.x > L - R) cushion(b, -1, 0, b.x - (L - R), step, events, physics);
+  if (b.y < R) cushion(b, 0, 1, R - b.y, step, events, physics);
+  else if (b.y > W - R) cushion(b, 0, -1, b.y - (W - R), step, events, physics);
 }
 
 // n = normal apontando para dentro da mesa; depth = quanto a bola passou da tabela
-function cushion(b: Body, nx: number, ny: number, depth: number, step: number, events: SimEvent[]) {
+function cushion(b: Body, nx: number, ny: number, depth: number, step: number, events: SimEvent[], physics: Physics) {
   b.x += nx * depth;
   b.y += ny * depth;
   const vn = b.vx * nx + b.vy * ny;
@@ -245,15 +247,15 @@ function cushion(b: Body, nx: number, ny: number, depth: number, step: number, e
     const rx = b.vy / v;
     const ry = -b.vx / v;
     const along = rx * -ny + ry * nx;
-    tx = -ny * along * b.side * 0.6;
-    ty = nx * along * b.side * 0.6;
+    tx = -ny * along * b.side * physics.cushionSpin;
+    ty = nx * along * b.side * physics.cushionSpin;
   }
-  b.vx += -(1 + E_CUSHION) * vn * nx + tx;
-  b.vy += -(1 + E_CUSHION) * vn * ny + ty;
+  b.vx += -(1 + physics.cushionReturn) * vn * nx + tx;
+  b.vy += -(1 + physics.cushionReturn) * vn * ny + ty;
   const wn = b.wx * nx + b.wy * ny;
   if (wn < 0) {
-    b.wx -= (1 + E_CUSHION) * wn * nx;
-    b.wy -= (1 + E_CUSHION) * wn * ny;
+    b.wx -= (1 + physics.cushionReturn) * wn * nx;
+    b.wy -= (1 + physics.cushionReturn) * wn * ny;
   }
   b.side = 0;
   events.push({ step, kind: 'cushion', ball: b.id, v: round2(-vn) });

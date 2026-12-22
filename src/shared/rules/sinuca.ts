@@ -2,6 +2,7 @@
 // - o tipo da tacada sai da 1ª bola tocada (sem cantar): bola da vez = livre; numerada = castigo de 7 se não cair
 // - bola da vez e outra caindo juntas: contam as duas, e a outra volta à marca
 // - branca encaçapada: castigo de 7 (dividido entre os outros) e branca na mão no "D"
+import modes from '../data/modes.json' with { type: 'json' };
 import type { SimEvent } from '../physics.ts';
 import { BAULK_X, SNOOKER, colorSpot, respot, sinucaRack, type BallPos } from '../table.ts';
 import { foulScores, readShot, topScorers } from './shot.ts';
@@ -20,7 +21,7 @@ export type SinucaState = {
   lastFoul: string | null;
 };
 
-const PENALTY = 7;
+const PENALTY = modes.penalty.sinuca;
 
 export function newSinuca(seats: number, breakingSeat: number): SinucaState {
   return {

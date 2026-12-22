@@ -1,5 +1,6 @@
 // Snooker simplificado (decisão do Fernando de 17/10/2026): sem "miss" e sem "free ball".
 // Vermelhas 1..15 valem 1; cores 16..21 valem id − 14. Falta: no mínimo 4, ou o valor da maior bola envolvida.
+import modes from '../data/modes.json' with { type: 'json' };
 import type { Item, SimEvent } from '../physics.ts';
 import { BAULK_X, SNOOKER, SNOOKER_COLOR_BASE, colorSpot, respot, snookerRack, type BallPos } from '../table.ts';
 import { foulScores, readShot, topScorers } from './shot.ts';
@@ -20,7 +21,9 @@ export type SnookerState = {
 };
 
 // Snooker com poderes: cada cor encaçapada dá um poder fixo, para dar para planejar (valor da cor → poder)
-const ITEM_OF_COLOR: Record<number, Item> = { 2: 'double', 3: 'ice', 4: 'giant', 5: 'bomb', 6: 'double', 7: 'bomb' };
+// o arquivo é texto para o TypeScript: tests/data.test.ts confere que cada poder existe
+const { yellow, green, brown, blue, pink, black } = modes.powerOfColor as Record<string, Item>;
+const ITEM_OF_COLOR: Record<number, Item> = { 2: yellow, 3: green, 4: brown, 5: blue, 6: pink, 7: black };
 
 export const isRed = (id: number) => id >= 1 && id <= 15;
 export const valueOf = (id: number) => (isRed(id) ? 1 : id - SNOOKER_COLOR_BASE);
@@ -75,7 +78,7 @@ export function applySnooker(s: SnookerState, final: BallPos[], events: SimEvent
   if (scratch || !legalFirst || !legalPots) {
     const onValue = typeof t === 'number' ? valueOf(t) : t === 'color' && firstHit !== null && !isRed(firstHit) ? valueOf(firstHit) : 1;
     const involved = [onValue, ...(firstHit !== null ? [valueOf(firstHit)] : []), ...potted.map(valueOf)];
-    const points = Math.max(4, ...involved);
+    const points = Math.max(modes.penalty.snookerMin, ...involved);
     const scores = foulScores(s.scores, s.turn, points);
     let balls = respotColors(final, pottedColors);
     if (scratch) balls = respot(balls, 0, BAULK_X - 0.12, SNOOKER.W / 2, -1, SNOOKER);

@@ -1,4 +1,5 @@
 // Os quatro modos num lugar só: mesa, quantos jogadores podem começar e as regras.
+import modes from '../data/modes.json' with { type: 'json' };
 import type { Item, SimEvent } from '../physics.ts';
 import { POOL, SNOOKER, type BallPos, type Table } from '../table.ts';
 import { applyShot as applyEight, newGame as newEight, type EightState } from './eightball.ts';
@@ -11,17 +12,16 @@ export type Mode = 'eightball' | 'free' | 'sinuca' | 'snooker' | 'powers' | 'mat
 export type GameState = EightState | FreeState | SinucaState | SnookerState | MataState;
 
 // até 8 por mesa (pedido do Fernando, 17/10/2026); na bola 8, times iguais (lugar par contra ímpar)
-export const MAX_SEATS = 8;
-const ANY = [1, 2, 3, 4, 5, 6, 7, 8];
+export const MAX_SEATS = modes.maxSeats;
 export const MODES: Record<Mode, { label: string; table: Table; seats: number[] }> = {
-  eightball: { label: 'Bola 8', table: POOL, seats: [1, 2, 4, 6, 8] },
-  free: { label: 'Mesa livre', table: POOL, seats: ANY },
-  sinuca: { label: 'Sinuca brasileira', table: SNOOKER, seats: ANY },
-  snooker: { label: 'Snooker', table: SNOOKER, seats: ANY },
+  eightball: { label: 'Bola 8', table: POOL, seats: modes.seats.eightball },
+  free: { label: 'Mesa livre', table: POOL, seats: modes.seats.free },
+  sinuca: { label: 'Sinuca brasileira', table: SNOOKER, seats: modes.seats.sinuca },
+  snooker: { label: 'Snooker', table: SNOOKER, seats: modes.seats.snooker },
   // snooker de sempre com poderes guardados por jogador (modo separado, decisão do Fernando de 17/10/2026)
-  powers: { label: 'Snooker com poderes', table: SNOOKER, seats: ANY },
+  powers: { label: 'Snooker com poderes', table: SNOOKER, seats: modes.seats.powers },
   // sinuca de bar: 4 vermelhas, 4 amarelas e a branca; sozinho, 1x1 ou 2x2 (pedido de 18/10/2026)
-  matamata: { label: 'Mata-mata', table: POOL, seats: [1, 2, 4] },
+  matamata: { label: 'Mata-mata', table: POOL, seats: modes.seats.matamata },
 };
 
 export const isMode = (m: unknown): m is Mode => typeof m === 'string' && m in MODES;

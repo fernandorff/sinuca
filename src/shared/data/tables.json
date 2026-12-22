@@ -1,0 +1,25 @@
+{
+  "pool": {
+    "length": 2.54,
+    "width": 1.27,
+    "ball": 0.028575,
+    "cornerPocket": 0.062,
+    "sidePocket": 0.042,
+    "sideOut": 0.03,
+    "sideMouth": 0.0635,
+    "cornerMouth": 0.115
+  },
+  "snooker": {
+    "length": 3.569,
+    "width": 1.778,
+    "ball": 0.02625,
+    "cornerPocket": 0.05,
+    "sidePocket": 0.035,
+    "sideOut": 0.028,
+    "sideMouth": 0.0545,
+    "cornerMouth": 0.089,
+    "baulk": 0.737,
+    "d": 0.292,
+    "blackFromEnd": 0.324
+  }
+}

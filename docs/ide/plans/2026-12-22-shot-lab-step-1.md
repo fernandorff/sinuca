@@ -1,5 +1,7 @@
 # Shot lab, step 1: the numbers in files
 
+**Done on Dec 22 2026.** 4,000 random shots and the 19 test shots, old code against new: no difference in any bit. What changed from the plan is marked **[as built]**.
+
 **Goal:** every tunable number of the game is read from three JSON files, and no shot changes by a digit.
 
 **Approach:** freeze the shots of today first, unrounded, as a hash. Then move the numbers in three moves (physics, tables, modes), running the comparison after each one. The code keeps the names it exports, so nothing outside `src/shared` changes.
@@ -35,6 +37,7 @@ Runs before any number moves.
   - each shot: any angle, power 0.2 to 1, `spinX` and `spinY` from -0.6 to 0.6; the balls go on from the shot before, and the rack is set again every 25 shots;
   - the direction is `Math.cos` and `Math.sin` of the angle, rounded to 6 places, so it is the same on every machine.
 - `hashOf(table, item): string` puts, for each step, the `Float64Array` of `x, y, vx, vy, wx, wy, side` of every ball in one SHA-256 (`node:crypto`), and the events as JSON at the end. No rounding.
+- **[as built]** 500 shots of each case take 55 s, so the test that stays plays 30 (3 s) and the 500 ran once, before and after. The digest is a 64-bit one written in the test, because Node's types are not installed. `double` is left out: it does not touch the physics. No `UPDATE_SHOTS`: the new values are copied from the error message.
 - Test `the shots are the same as before the numbers moved to files`: ten hashes equal to the fixture. With `UPDATE_SHOTS=1` it writes the fixture instead.
 - Test `the comparison notices the last bit`: the same shots with `power` multiplied by `1 + 2 ** -52` give another hash.
 - The 500 shots take about 1 s for each power on this machine; if the file takes more than 15 s, 200 shots are enough and the plan says so.

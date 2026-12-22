@@ -1,0 +1,14 @@
+{
+  "maxSeats": 8,
+  "seats": {
+    "eightball": [1, 2, 4, 6, 8],
+    "free": [1, 2, 3, 4, 5, 6, 7, 8],
+    "sinuca": [1, 2, 3, 4, 5, 6, 7, 8],
+    "snooker": [1, 2, 3, 4, 5, 6, 7, 8],
+    "powers": [1, 2, 3, 4, 5, 6, 7, 8],
+    "matamata": [1, 2, 4]
+  },
+  "penalty": { "sinuca": 7, "snookerMin": 4 },
+  "powers": { "giantPocket": 2, "iceFriction": 0.5, "bombRadius": 0.4, "bombSpeed": 3 },
+  "powerOfColor": { "yellow": "double", "green": "ice", "brown": "giant", "blue": "bomb", "pink": "double", "black": "bomb" }
+}

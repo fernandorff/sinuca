@@ -10,7 +10,8 @@ Jogo no ar: https://sinuca.fernandorffdev.com · sinuca 3D online para jogar com
 src/shared/   lógica do jogo, roda igual no servidor e no navegador
   physics.ts    física 2D determinística (passo 1/240 s): bolas, tabelas, caçapas, efeito, throw, poderes
   aim.ts        previsão da mira (bola fantasma e caminho com efeito); só desenho, não entra na física
-  table.ts      medidas das mesas (pool e snooker), caçapas e arrumação das bolas de cada modo
+  data/         os números que se ajustam: physics.json, tables.json e modes.json (o código só lê; mude aqui)
+  table.ts      as mesas (pool e snooker), caçapas e arrumação das bolas de cada modo
   rules/        regras puras por modo: eightball, sinuca, snooker (e com poderes), matamata, free; index.ts registra os modos
   room.ts       máquina de estados da mesa (assentos, vez, votos, tempo, log); pura, sem Cloudflare
   protocol.ts   mensagens cliente↔servidor e a validação delas (fronteira de confiança)
@@ -41,7 +42,7 @@ node scripts/smoke.mjs <url>         # teste rápido (padrão http://localhost:8
 
 - **Comentários curtos em português, explicando o porquê:** número escolhido, ordem que importa, contorno de bug do navegador ou da Cloudflare, decisão do dono. Não comente o óbvio. Mudou a decisão, mude o comentário junto. Imports sempre no topo do arquivo.
 - **Menos código vence:** reaproveite o que existe (`el()` em ui.ts, `foulScores` em rules/shot.ts, `isTeamGame`, `tableFor`), sem abstração para um uso só. Mudança cirúrgica: não reformate código vizinho e preserve o fim de linha de cada arquivo (há arquivos em CRLF e em LF).
-- **Física determinística:** em `physics.ts` só `+ - * /` e `Math.sqrt`, passo fixo. Seno, cosseno, `atan2` e `hypot` não arredondam igual em todo navegador e quebram a jogada para quem assiste. Mudou a física, rode `tests/physics.test.ts` e confira a mira (`aim.ts` usa a mesma simulação).
+- **Física determinística:** em `physics.ts` só `+ - * /` e `Math.sqrt`, passo fixo. Seno, cosseno, `atan2` e `hypot` não arredondam igual em todo navegador e quebram a jogada para quem assiste. Mudou a física, rode `tests/physics.test.ts` e `tests/same-shots.test.ts` (compara as tacadas bit a bit; se a mudança foi de propósito, atualize a fixture dele) e confira a mira (`aim.ts` usa a mesma simulação).
 - **Regras e mesa são funções puras:** `room.ts` e `rules/*` não falam com a Cloudflare; o Durable Object só entrega mensagens, grava o estado e agenda o alarme (`nextAlarm`). Teste novo vai direto na função pura.
 - **Protocolo é fronteira de confiança:** toda mensagem nova é validada em `parseClientMessage` (tipos, limites, chaves conhecidas). O servidor confere o que o cliente manda (vez, poder em estoque, assento).
 - **Mesa gravada sobrevive à versão nova:** campo novo do `RoomState` é opcional e lido com padrão (`s.log ?? []`), porque mesas abertas antes do deploy continuam no Durable Object. O cliente recarrega sozinho quando o `index-*.js` do ar muda (nunca no meio de uma tacada).

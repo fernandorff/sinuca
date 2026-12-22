@@ -1,0 +1,12 @@
+{
+  "slideFriction": 0.2,
+  "rollFriction": 0.01,
+  "ballReturn": 0.95,
+  "ballFriction": 0.06,
+  "cushionReturn": 0.75,
+  "cushionSpin": 0.6,
+  "maxSpeed": 6,
+  "followDraw": 1.2,
+  "sideSpin": 0.5,
+  "sideFade": 0.995
+}

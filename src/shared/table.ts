@@ -1,4 +1,8 @@
 // Mesas. Unidades em metros; origem no canto (0,0) da área de jogo; x no comprimento.
+// Medidas em data/tables.json: cornerPocket e sidePocket são raios; sideOut, quanto o centro da caçapa do meio fica
+// para fora; baulk e d, a linha de cabeceira e o raio do "D"; blackFromEnd, da bola preta até a tabela do fundo
+import tables from './data/tables.json' with { type: 'json' };
+
 export type Pocket = { x: number; y: number; r: number };
 // só para o desenho: sideMouth = meia-largura da boca do meio; cornerMouth = boca do canto, medida na diagonal
 // entre as pontas das tabelas (WPA: 11,4 a 11,75 cm no pool)
@@ -21,24 +25,28 @@ function pockets(L: number, W: number, R: number, corner: number, side: number, 
   ];
 }
 
+export type TableFile = typeof tables.pool;
+export function tableFrom(t: TableFile): Table {
+  return {
+    L: t.length,
+    W: t.width,
+    R: t.ball,
+    pockets: pockets(t.length, t.width, t.ball, t.cornerPocket, t.sidePocket, t.sideOut),
+    sideMouth: t.sideMouth,
+    cornerMouth: t.cornerMouth,
+  };
+}
+
 // Pool de 9 pés (bola 8 e mesa livre)
-export const L = 2.54;
-export const W = 1.27;
-export const R = 0.028575;
-export const POCKETS = pockets(L, W, R, 0.062, 0.042, 0.03);
-export const POOL: Table = { L, W, R, pockets: POCKETS, sideMouth: 0.0635, cornerMouth: 0.115 };
+export const POOL = tableFrom(tables.pool);
+export const { L, W, R, pockets: POCKETS } = POOL;
 export const HEAD_X = L / 4;
 export const FOOT = { x: (L * 3) / 4, y: W / 2 };
 
 // Mesa de snooker (sinuca brasileira e snooker): caçapas mais justas, bolas menores, "D" na cabeceira
-export const SNOOKER: Table = (() => {
-  const SL = 3.569;
-  const SW = 1.778;
-  const SR = 0.02625;
-  return { L: SL, W: SW, R: SR, pockets: pockets(SL, SW, SR, 0.05, 0.035, 0.028), sideMouth: 0.0545, cornerMouth: 0.089 };
-})();
-export const BAULK_X = 0.737;
-export const D_R = 0.292;
+export const SNOOKER = tableFrom(tables.snooker);
+export const BAULK_X = tables.snooker.baulk;
+export const D_R = tables.snooker.d;
 
 // marca de cada cor pelo valor: 2 amarela, 3 verde, 4 marrom, 5 azul, 6 rosa, 7 preta
 export function colorSpot(value: number): { x: number; y: number } {
@@ -49,7 +57,7 @@ export function colorSpot(value: number): { x: number; y: number } {
     4: { x: BAULK_X, y: SW / 2 },
     5: { x: SL / 2, y: SW / 2 },
     6: { x: (SL * 3) / 4, y: SW / 2 },
-    7: { x: SL - 0.324, y: SW / 2 },
+    7: { x: SL - tables.snooker.blackFromEnd, y: SW / 2 },
   };
   return spots[value];
 }
