@@ -9,14 +9,24 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/worker",
     "build": "vite build",
     "dev:worker": "wrangler dev",
-    "dev:client": "vite"
+    "dev:client": "vite",
+    "ide": "vite --config tools/ide/vite.config.ts"
   },
   "type": "module",
   "dependencies": {
     "three": "^0.186.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.7",
     "@types/three": "0.186.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.95.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "7.0.2",
     "vite": "8.1.4",
     "vitest": "5.0.3",

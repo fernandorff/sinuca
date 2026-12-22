@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- the lab's table (dev only, npm run ide): the shell shows it in an iframe; it also opens alone, as /tools/lab/?shot=one-rail -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sinuquinha · Laboratório</title>
+  <link rel="stylesheet" href="/src/client/style.css">
+  <style>
+    @font-face { font-family: "IBM Plex Sans"; font-weight: 600; src: url("/tools/ide/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+    /* The game's camera leaves room for its own bar and buttons (scene.ts, placeCamera): 118 px above, 104 on the right and 16 on the
+       other sides. The canvas grows outwards by that, less a margin of 12, so the table fills the page with no change in the game. */
+    #c { inset: -106px -92px -4px -4px; width: calc(100% + 96px); height: calc(100% + 110px); }
+    /* a low window falls in the game's phone layout, that leaves 4, 88, 4 and 6 */
+    @media (max-height: 500px) and (orientation: landscape) { #c { inset: 4px -76px 4px 4px; width: calc(100% + 72px); height: calc(100% - 8px); } }
+    #paths { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; font: 600 14px "IBM Plex Sans", system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <svg id="paths"></svg>
+  <!-- apart from main.ts, to tell also when main.ts itself does not load -->
+  <script>
+    const fail = (text) => parent.postMessage({ lab: 'error', text: String(text) }, location.origin);
+    addEventListener('error', (e) => { if (!/^ResizeObserver loop/.test(e.message)) fail(e.message || 'um arquivo da mesa não carregou'); }, true);
+    addEventListener('unhandledrejection', (e) => fail(e.reason?.message ?? e.reason));
+  </script>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

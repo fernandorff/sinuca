@@ -20,7 +20,9 @@ src/worker/   Cloudflare Worker + Durable Objects: room-do.ts (uma mesa por obje
 src/client/   navegador: main.ts (laço e rede), scene.ts (Three.js), controls.ts (mira, força, efeito), ui.ts (telas e HUD),
               look.ts (cor das bolas), music.ts e sound.ts (Web Audio), youtube.ts, rules-text.ts (menu Regras)
 scripts/      smoke.mjs (teste rápido contra uma mesa de verdade), scenarios.mjs (cenários de várias pessoas)
-tests/        Vitest (física, regras, mesa, protocolo, log)
+tools/        IDE do jogo, só no computador de quem desenvolve: lab/ (as 19 tacadas de teste na mesa do jogo) e ide/ (a tela em React).
+              Fora do jogo publicado: nada em src/ importa daqui (tests/lab.test.ts)
+tests/        Vitest (física, regras, mesa, protocolo, log, laboratório)
 docs/         desenho e plano originais (docs/superpowers)
 ```
 
@@ -31,12 +33,14 @@ npm ci
 npx vite build && npx wrangler dev   # servidor + cliente em http://localhost:8787
 npx tsc --noEmit -p .                # tipos do cliente e do compartilhado
 npx tsc --noEmit -p src/worker       # tipos do servidor
+npx tsc --noEmit -p tools            # tipos da IDE
+npm run ide                          # IDE em http://127.0.0.1:5192/tools/ide/ (?shot=one-rail abre numa tacada)
 npx vitest run                       # testes
 npx vite build                       # build do cliente (dist/)
 node scripts/smoke.mjs <url>         # teste rápido (padrão http://localhost:8787)
 ```
 
-**Gates antes de qualquer commit:** os dois `tsc`, `vitest run` e `vite build`, todos limpos.
+**Gates antes de qualquer commit:** os três `tsc`, `vitest run` e `vite build`, todos limpos.
 
 ## Regras do código
 
@@ -88,7 +92,7 @@ Fluxo em [CONTRIBUTING.md](CONTRIBUTING.md): branch por tarefa a partir do `main
 
 | Pipeline | Arquivo | Quando roda | O que faz | Se der errado |
 |---|---|---|---|---|
-| CI | `ci.yml` | todo PR e todo push no `main` | os dois `tsc`, `vitest run`, `vite build` | o PR não entra; abra o log em Actions e corrija na mesma branch |
+| CI | `ci.yml` | todo PR e todo push no `main` | os três `tsc`, `vitest run`, `vite build` | o PR não entra; abra o log em Actions e corrija na mesma branch |
 | Título do PR | `pr-title.yml` | ao abrir ou editar o PR | confere o formato `tipo: o que muda` | edite o título; roda de novo sozinho |
 | Produção | `deploy.yml` | push no `main` | gates, publica o jogo, confere se o site serve o build novo e roda o teste rápido | falhou antes do deploy: nada muda no ar; falhou depois: o jogo no ar já está com a versão nova, veja o log |
 

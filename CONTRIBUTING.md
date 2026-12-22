@@ -11,7 +11,7 @@ Este guia diz como uma mudança sai da sua máquina e chega ao jogo. Regras de c
    - `style/<assunto>` visual e interface
    - `docs/<assunto>`, `refactor/<assunto>`
 3. **Commits pequenos, em português**, começando pelo tipo: `feat: …`, `fix: …`, `style: …`, `refactor: …`, `docs: …`, `test: …`, `ci: …`. A mensagem diz o que mudou para quem joga.
-4. **Antes de abrir o PR**, rode os gates (os dois `tsc`, `vitest run`, `vite build`) e jogue no navegador com pelo menos duas pessoas (`?as=ana` e `?as=bia` em duas abas).
+4. **Antes de abrir o PR**, rode os gates (os três `tsc`, `vitest run`, `vite build`) e jogue no navegador com pelo menos duas pessoas (`?as=ana` e `?as=bia` em duas abas).
 5. **Abra o pull request para o `main`** preenchendo o modelo (Por quê, O que muda, Prints, Como testei) e com `Closes #n` para ligar a issue. **Título no formato do commit**: uma checagem do GitHub barra título fora do padrão. O PR só entra com o CI verde.
 6. **Merge:** *squash and merge* no `main`; o título do PR vira o commit.
 7. **Publicação é automática:** o push no `main` publica o jogo no ar pela pipeline Produção.

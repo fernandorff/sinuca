@@ -1,0 +1,46 @@
+/* The IDE's look: colours, type and measures shared with his other game IDEs. Dark only, on purpose.
+   Blue is what is selected, green only the game running, red Stop and errors. */
+@import "tailwindcss" source("./");
+
+/* IBM Plex, in the repository so the IDE works offline (SIL OFL 1.1, fonts/OFL.txt) */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("./fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("./fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("./fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("./fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("./fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+
+@theme {
+  --color-*: initial;
+  --color-ground: #15171c;
+  --color-panel: #1c1f26;
+  --color-raised: #252933;
+  --color-hover: #2c313c;
+  --color-line: #2f3440;
+  --color-field: #6b7384; /* the edge of what can be used: 3:1 at least on the panel */
+  --color-text: #e7e9ee;
+  --color-muted: #a3a9b5;
+  --color-stage: #0e1014;
+  --color-edit: #5aa2ff;
+  --color-edit-bg: #1c3150;
+  --color-play: #43d197;
+  --color-on-play: #0c1f17;
+  --color-bad: #ff7a7a;
+  --color-on-bad: #2a0d0d;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+}
+
+@layer base {
+  :root { color-scheme: dark; scrollbar-width: thin; scrollbar-color: var(--color-field) transparent; }
+  html, body { height: 100%; overflow: hidden; background: var(--color-ground); color: var(--color-text); }
+  body { font: 14px / 1.45 var(--font-sans); }
+  button:not(:disabled) { cursor: pointer; }
+  button:disabled { opacity: .45; }
+  :focus-visible { outline: 2px solid var(--color-edit); outline-offset: -2px; }
+  svg.lucide { stroke-width: 1.75; flex-shrink: 0; }
+}
+
+/* the timeline: a real range, with a thin head that sits exactly on the moment */
+.time { appearance: none; background: none; cursor: pointer; }
+.time::-webkit-slider-thumb { appearance: none; width: 4px; height: 22px; border-radius: 2px; background: var(--color-text); }
+.time::-moz-range-thumb { width: 4px; height: 22px; border: 0; border-radius: 2px; background: var(--color-text); }
