@@ -23,3 +23,4 @@ Não desfazer sem combinar com o dono. A mais nova entra no fim.
 | 22/12 | Confirmado: mudança testada vai direto para o ar, sem perguntar | jogar a versão nova na hora |
 | 22/12 | No celular a mesa fica com a tela: opções todas à vista em linhas finas, sem os títulos dos blocos; força, efeito e Tacar numa coluna à direita; nenhum aviso cobre a mesa | a mesa ocupava de 8% a 21% da tela; agora, perto da metade |
 | 22/12 | Mata-mata: a caçapa da última bola se canta tocando nela; no computador os botões continuam | as setas eram difíceis de ligar à caçapa |
+| 22/12 | Tabela devolve 0,80 (era 0,75), força 100% sai a 7 m/s (era 6) e efeito lateral 0,7 (era 0,5); rolagem, puxada e seguida ficam | o dono marcou que tabela, força e efeito incomodavam e escolheu mais viva, mais forte e mais efeito |
