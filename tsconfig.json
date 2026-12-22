@@ -16,5 +16,8 @@
     "src/shared",
     "src/client",
     "tests"
+  ],
+  "exclude": [
+    "tests/agents.test.ts"
   ]
 }

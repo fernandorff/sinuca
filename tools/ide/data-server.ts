@@ -1,16 +1,10 @@
 // The IDE server's side of the numbers: gives the files as they are on disk and the published ones, and tells the pages when one
 // moves. No route writes.
-import { execFileSync } from 'node:child_process';
 import { readFileSync, unwatchFile, watchFile } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { FILES, parseFile, parseHistory, type Data, type DataAnswer, type FileName, type HistoryEntry } from '../lab/data.ts';
-
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const FOLDER = 'src/shared/data';
-const DIR = resolve(ROOT, FOLDER);
-const git = (...args: string[]) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+import { DIR, ROOT, git, readPublished, type Published } from '../lab/files.ts';
 
 // the name of the file, if it is one of ours. Windows does not care about upper and lower case in a path
 function ours(path: string): string | null {
@@ -18,17 +12,8 @@ function ours(path: string): string | null {
   return clean.endsWith('.json') && resolve(dirname(clean)).toLowerCase() === DIR.toLowerCase() ? basename(clean, '.json') : null;
 }
 
-// a push there publishes the game. null: a clone without it, and then there is nothing to compare with
-function readPublished(): Data | null {
-  try {
-    return Object.fromEntries(FILES.map((f) => [f, parseFile(f, git('show', `origin/main:${FOLDER}/${f}.json`))])) as Data;
-  } catch {
-    return null;
-  }
-}
-
 export function dataFiles(): Plugin {
-  let published: Data | null = null;
+  let published: Published | null = null;
   const good: Partial<Data> = {};
   let history: HistoryEntry[] = [];
 
@@ -38,7 +23,7 @@ export function dataFiles(): Plugin {
       good[file] = parseFile(file, readFileSync(resolve(DIR, `${file}.json`), 'utf8')) as Data[F];
       return null;
     } catch (e) {
-      if (!good[file] && published) good[file] = published[file];
+      if (!good[file] && published) good[file] = published.data[file];
       return (e as Error).message;
     }
   }
@@ -62,7 +47,8 @@ export function dataFiles(): Plugin {
       if (wrong) errors[name] = wrong;
     }
     for (const f of FILES) if (!good[f]) throw new Error(`${f}.json: ${errors[f]}`);
-    return { now: good as Data, published, errors, history };
+    const live = new Set(published?.history.map((h) => JSON.stringify(h)));
+    return { now: good as Data, published: published && published.data, errors, history: history.map((h) => ({ ...h, pending: !live.has(JSON.stringify(h)) })) };
   }
 
   return {

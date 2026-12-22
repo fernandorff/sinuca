@@ -18,7 +18,10 @@ import { useData } from './use-data.ts';
 import { useLab } from './use-lab.ts';
 
 // the shot lives in the address: a reload stays in place, and an agent can point him to one
-const FIRST = new URLSearchParams(location.search).get('shot') ?? '';
+const asked = new URLSearchParams(location.search);
+const FIRST = asked.get('shot') ?? '';
+// &t=8.31 opens paused at that moment, for the picture an agent takes
+const AT = asked.get('t');
 // rev is there for the address to be another when a number changes. keep: the shot is the same, and goes on paused or stopped
 function page(id: string, rev: number, state: LabState | null, keep: boolean) {
   const at = keep && state && (state.running ? state.paused && `&t=${state.t}` : '&run=0');
@@ -38,7 +41,7 @@ function Lab({ answer, rev, lost }: { answer: DataAnswer; rev: number; lost: str
   const lab = useLab(frame);
   const shots = useMemo(() => labShots(now.tables), [now]);
   const [id, setId] = useState(() => (shots.some((s) => s.id === FIRST) ? FIRST : 'one-rail'));
-  const [src, setSrc] = useState(() => page(id, rev, null, false));
+  const [src, setSrc] = useState(() => page(id, rev, null, false) + (AT ? `&t=${Number(AT) || 0}` : ''));
   const shot = shots.find((s) => s.id === id)!;
   const played = useMemo(() => playShot(shot, now), [shot, now]);
   const changes = useMemo(() => (published ? changesOf(published, now) : []), [now, published]);

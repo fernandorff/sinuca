@@ -2,9 +2,9 @@
 // O laboratório de tacadas (tools/): o tempo, as 19 tacadas e o muro entre ele e o jogo.
 import { describe, expect, it, vi } from 'vitest';
 import history from '../src/shared/data/history.json' with { type: 'json' };
-import modes from '../src/shared/data/modes.json' with { type: 'json' };
-import physics from '../src/shared/data/physics.json' with { type: 'json' };
-import tables from '../src/shared/data/tables.json' with { type: 'json' };
+import modesToday from '../src/shared/data/modes.json' with { type: 'json' };
+import physicsToday from '../src/shared/data/physics.json' with { type: 'json' };
+import tablesToday from '../src/shared/data/tables.json' with { type: 'json' };
 import { onKey } from '../tools/ide/ide-keys.ts';
 import { changeRow, errorText, numbersOf } from '../tools/ide/numbers.ts';
 import { besideOf, compareAll, differenceOf, groupsOf, verdictBeside, whiteApart } from '../tools/lab/compare.ts';
@@ -12,9 +12,12 @@ import { changesOf, parseFile, parseHistory, type Data } from '../tools/lab/data
 import { pathOf, placesAt, playShot as play, traced, verdict } from '../tools/lab/play.ts';
 import { AFTER, BEFORE, STEP, createPlayer } from '../tools/lab/player.ts';
 import { labShots, type LabShot } from '../tools/lab/shots.ts';
+// os números de 22/12/2026, parados aqui: o ajuste de um número do jogo não pode quebrar o teste da ferramenta que ajusta
+import fixed from './fixtures/lab-numbers.json' with { type: 'json' };
 
 const code = import.meta.glob<string>(['../src/**/*.ts', '../index.html', '../vite.config.ts'], { query: '?raw', import: 'default', eager: true });
-const NOW: Data = { physics, tables, modes };
+const NOW: Data = fixed;
+const { physics, tables, modes } = NOW;
 const LAB_SHOTS = labShots(tables);
 const playShot = (shot: LabShot, data = NOW) => play(shot, data);
 // a tabela mais viva da imagem aprovada: 0,75 para 0,80
@@ -197,7 +200,8 @@ describe('um número mudou', () => {
 describe('o leitor dos arquivos', () => {
   const broken = (file: 'physics' | 'tables' | 'modes', change: object) => () => parseFile(file, JSON.stringify({ ...NOW[file], ...change }));
   it('aceita os de hoje', () => {
-    for (const file of ['physics', 'tables', 'modes'] as const) expect(parseFile(file, JSON.stringify(NOW[file]))).toEqual(NOW[file]);
+    const today = { physics: physicsToday, tables: tablesToday, modes: modesToday };
+    for (const file of ['physics', 'tables', 'modes'] as const) expect(parseFile(file, JSON.stringify(today[file]))).toEqual(today[file]);
     expect(parseHistory(JSON.stringify(history))).toEqual(history);
   });
 

@@ -13,8 +13,10 @@ export const FILES: FileName[] = ['physics', 'tables', 'modes'];
 // one change of a number: who asks and why. The newest comes first in history.json
 export type HistoryEntry = { date: string; file: FileName; field: string; before: number | string; after: number | string; request: string; reason: string };
 
+// pending: not in the published game yet
+export type HistoryLine = HistoryEntry & { pending: boolean };
 // what the route /lab/data answers. published: null when origin/main has no such files
-export type DataAnswer = { now: Data; published: Data | null; errors: Partial<Record<FileName | 'history', string>>; history: HistoryEntry[] };
+export type DataAnswer = { now: Data; published: Data | null; errors: Partial<Record<FileName | 'history', string>>; history: HistoryLine[] };
 
 type Limit = [min: number, max: number];
 type Limits<T> = { [K in keyof T]: T[K] extends number ? Limit : Limits<T[K]> };
@@ -35,6 +37,14 @@ const MODES: Limits<Pick<Modes, 'penalty' | 'powers'>> & { maxSeats: Limit } = {
   penalty: { sinuca: [0, 7], snookerMin: [0, 7] },
   powers: { giantPocket: [1, 4], iceFriction: [0.05, 1], bombRadius: [0.05, 2], bombSpeed: [0, 8] },
 };
+// every number to tune, by its path. Not maxSeats: it goes with the lists of seats, that are a rule of each mode
+export function limitsOf(file: FileName): { field: string; limit: Limit }[] {
+  const walk = (x: object, path: string): { field: string; limit: Limit }[] =>
+    Object.entries(x).flatMap(([k, v]) => (Array.isArray(v) ? [{ field: path + k, limit: v as Limit }] : walk(v, `${path}${k}.`)));
+  const { penalty, powers } = MODES;
+  return walk({ physics: PHYSICS, tables: TABLES, modes: { penalty, powers } }[file], '');
+}
+
 const SEATS = ['eightball', 'free', 'sinuca', 'snooker', 'powers', 'matamata'];
 const COLORS = ['yellow', 'green', 'brown', 'blue', 'pink', 'black'];
 const POWERS = ['giant', 'bomb', 'ice', 'double'];

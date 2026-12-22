@@ -1,6 +1,6 @@
 # Shot lab: design
 
-Dec 22 2026. Approved by Fernando the same day, screen and design; steps 1 to 3 are built. He also decided that the IDE lives in this repository, that a tested change goes straight to live, and that the bugs and the phone layout come before step 1. Marks: **[his]** he decided it, **[call]** a proposal he may change, **[checked]** verified today in a throwaway prototype or by a script.
+Dec 22 2026. Approved by Fernando the same day, screen and design; steps 1 to 4 are built. He also decided that the IDE lives in this repository, that a tested change goes straight to live, and that the bugs and the phone layout come before step 1. Marks: **[his]** he decided it, **[call]** a proposal he may change, **[checked]** verified today in a throwaway prototype or by a script.
 Read with `docs/ide/game-status.md`. The picture is `docs/ide/mockup/final/shot-lab.png`.
 
 ## Intent
@@ -89,7 +89,7 @@ He sees each one running before the next.
 | 1, done on Dec 22 | Nothing new: the numbers are in files | The comparison above finds no difference; all gates pass |
 | 2, done on Dec 22 | The screen with the 19 shots playing: Play, Pause, Stop, step forward and back, timeline, slow motion, two views | Each shot plays to its end with no error; paused stands still; 0.1x measures 0.1 |
 | 3, done on Dec 22 | A number changed in the file shows by itself, with the published path beside it, the marks in the list and the history | The goal script passes, writing by hand; a broken file keeps the last good numbers |
-| 4 | Agents do it all: list, read, change, bring back, play a shot with no screen, take a picture | The whole goal script passes |
+| 4, done on Dec 22 | Agents do it all: list, read, change, bring back, play a shot with no screen, and the address of the picture (taken with the browser the agent already has; he wants no separate Chrome) | The whole goal script passes |
 | 5 | "Eu jogo": he aims and shoots in the lab with the numbers of now | The same shot gives the same result as in the game |
 
 A test keeps the IDE out of the game: nothing in `src/` imports `tools/`, and `dist/` has no file of it.

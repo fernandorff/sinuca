@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "shot-lab": {
+      "command": "node",
+      "args": ["${CLAUDE_PROJECT_DIR:-.}/tools/agents/server.ts"]
+    }
+  }
+}

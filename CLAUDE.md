@@ -21,7 +21,8 @@ src/worker/   Cloudflare Worker + Durable Objects: room-do.ts (uma mesa por obje
 src/client/   navegador: main.ts (laço e rede), scene.ts (Three.js), controls.ts (mira, força, efeito), ui.ts (telas e HUD),
               look.ts (cor das bolas), music.ts e sound.ts (Web Audio), youtube.ts, rules-text.ts (menu Regras)
 scripts/      smoke.mjs (teste rápido contra uma mesa de verdade), scenarios.mjs (cenários de várias pessoas)
-tools/        IDE do jogo, só no computador de quem desenvolve: lab/ (as 19 tacadas de teste na mesa do jogo) e ide/ (a tela em React).
+tools/        IDE do jogo, só no computador de quem desenvolve: lab/ (as 19 tacadas de teste na mesa do jogo), ide/ (a tela em React)
+              e agents/ (as ferramentas dos agentes: server.ts é o servidor MCP do .mcp.json, lab.ts faz o trabalho).
               Fora do jogo publicado: nada em src/ importa daqui (tests/lab.test.ts)
 tests/        Vitest (física, regras, mesa, protocolo, log, laboratório)
 docs/         desenho e plano originais (docs/superpowers)
@@ -53,6 +54,18 @@ node scripts/smoke.mjs <url>         # teste rápido (padrão http://localhost:8
 - **Protocolo é fronteira de confiança:** toda mensagem nova é validada em `parseClientMessage` (tipos, limites, chaves conhecidas). O servidor confere o que o cliente manda (vez, poder em estoque, assento).
 - **Mesa gravada sobrevive à versão nova:** campo novo do `RoomState` é opcional e lido com padrão (`s.log ?? []`), porque mesas abertas antes do deploy continuam no Durable Object. O cliente recarrega sozinho quando o `index-*.js` do ar muda (nunca no meio de uma tacada).
 - **Texto que o jogador vê** em português simples; regra nova de modo também vai para `rules-text.ts` (menu Regras).
+
+## IDE para agentes: mudar um número do jogo
+
+O dono diz o que sente ("a tabela está morta"); o agente acha o número, testa, muda e mostra. Pelo servidor MCP `shot-lab` ou, sem MCP, `node tools/agents/lab.ts <ferramenta> '<json>'` (com `-` no lugar do JSON, ele vem da entrada padrão).
+
+1. `numbers`: todos os números, com nome, limite, publicado e a `version` que a mudança pede.
+2. `play` com `changes`: joga as 19 tacadas com números de teste, **sem gravar**, e compara com o jogo publicado.
+3. `change`: grava o escolhido, com o pedido nas palavras dele e o motivo. O histórico é público: nada de nomes.
+4. Imagem: `play` com `shot` dá o endereço (`picture`); abra no navegador que você já usa, com `npm run ide` no ar, e espere "Pausado". Nunca suba outro navegador para isso.
+5. `bring_back` volta um número ao de antes ou ao publicado.
+
+**Antes de ir para o ar:** com o número mudado, `tests/same-shots.test.ts` falha de propósito. Copie para `tests/fixtures/same-shots.json` os valores novos da mensagem de erro, rode os gates e publique como qualquer mudança do jogo (seção Publicar). Medida de mesa pede cuidado a mais: bolas de partidas abertas podem ficar fora da mesa nova.
 
 ## Decisões de produto (não desfazer sem combinar)
 

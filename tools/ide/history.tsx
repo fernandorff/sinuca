@@ -1,5 +1,5 @@
 // The inspector's second tab: every change of a number, the newest first. To bring one back he asks an agent.
-import type { Change, HistoryEntry } from '../lab/data.ts';
+import type { Change, HistoryLine } from '../lab/data.ts';
 import { changeRow, type Row } from './numbers.ts';
 
 // "Quanto a tabela devolve 0,75 → 0,80"
@@ -20,18 +20,15 @@ const Entry = ({ when, change, request, reason }: { when: string; change: Pick<C
   </li>
 );
 
-export function History({ changes, history }: { changes: Change[]; history: HistoryEntry[] }) {
+export function History({ changes, history }: { changes: Change[]; history: HistoryLine[] }) {
   // a change with its own line in the history is told there, with who asked and why
-  const told = (c: Change) => history.some((h) => h.file === c.file && h.field === c.field && h.after === c.after);
+  const told = (c: Change) => history.find((h) => h.file === c.file && h.field === c.field)?.after === c.after;
   const loose = changes.filter((c) => !told(c));
   if (!loose.length && !history.length) return <p className="p-3.5 text-muted">Nenhum número mudou desde que eles saíram do código, em 22/12/2026.</p>;
   return (
     <ol className="px-3.5">
       {loose.map((c) => <Entry key={c.file + c.field} when="Ainda não publicado, sem anotação" change={c} />)}
-      {history.map((h, i) => {
-        const pending = changes.some((c) => c.file === h.file && c.field === h.field && c.after === h.after);
-        return <Entry key={i} when={`${day(h.date)}${pending ? ' · ainda não publicado' : ''}`} change={h} request={h.request} reason={h.reason} />;
-      })}
+      {history.map((h, i) => <Entry key={i} when={`${day(h.date)}${h.pending ? ' · ainda não publicado' : ''}`} change={h} request={h.request} reason={h.reason} />)}
     </ol>
   );
 }
