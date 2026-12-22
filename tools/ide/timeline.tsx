@@ -1,10 +1,15 @@
-// Under the table: the result in one sentence, the shot from start to end with a mark for each moment, and the moments in words.
+// Under the table: the result in one sentence, the shot from start to end with a mark for each moment, and the moments in words,
+// each one beside what it is in the published game.
 import { clsx } from 'clsx';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { besideOf, verdictBeside } from '../lab/compare.ts';
+import type { Change } from '../lab/data.ts';
 import { verdict, type Moment, type Played } from '../lab/play.ts';
 import { STEP } from '../lab/player.ts';
 import type { LabCommand } from '../lab/protocol.ts';
 import type { LabShot } from '../lab/shots.ts';
+import { Arrow } from './history.tsx';
+import { changeRow } from './numbers.ts';
 import { number } from './parts.tsx';
 
 const seconds = (t: number) => `${number(t, 2)} s`;
@@ -15,13 +20,17 @@ const MARK: Record<Moment['kind'], string> = {
 };
 const MARK_NAME: Record<Moment['kind'], string> = { hit: 'Batida', cushion: 'Tabela', pocket: 'Caçapa' };
 
-type Props = { shot: LabShot; played: Played; t: number; send: (m: LabCommand) => void };
+// was: the same shot in the published game, null while the numbers are the same
+type Props = { shot: LabShot; played: Played; was: Played | null; changes: Change[]; t: number; send: (m: LabCommand) => void };
 
-export function Timeline({ shot, played, t, send }: Props) {
+export function Timeline({ shot, played, was, changes, t, send }: Props) {
   const { duration, moments } = played;
   const now = Math.min(duration, Math.max(0, t));
   // the last moment already seen; a hair of slack, because a click asks for the moment itself
   const at = t < 0 ? -1 : moments.findLastIndex((m) => m.t <= t + 1e-6);
+  const beside = useMemo(() => was && besideOf(played, was), [played, was]);
+  const [now1, before] = was ? verdictBeside(shot, played, was) : [verdict(shot, played), ''];
+  const grid = was ? 'grid-cols-[82px_minmax(0,330px)_110px_minmax(150px,1fr)]' : 'grid-cols-[82px_minmax(0,330px)_1fr]';
   const box = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLButtonElement>(null);
   // by hand, to move this box and nothing else of the page
@@ -38,10 +47,8 @@ export function Timeline({ shot, played, t, send }: Props) {
   return (
     <section aria-label="A tacada no tempo" className="flex min-h-0 flex-col border-t border-line bg-panel">
       <p className="flex h-[50px] shrink-0 items-center border-b border-line px-3.5 text-[19px] font-semibold">
-        <span className="min-w-0 flex-1 truncate">{verdict(shot, played)}</span>
-        <span className="flex gap-4 text-[13px] font-normal text-muted">
-          {(Object.keys(MARK) as Moment['kind'][]).map((k) => <span key={k} className="flex items-center gap-2"><i className={MARK[k]} />{MARK_NAME[k]}</span>)}
-        </span>
+        <span className="min-w-0 flex-1 truncate">{now1} {before && <span className="ml-2 font-normal text-muted">{before}</span>}</span>
+        {changes.length > 0 && <span className="shrink-0 pl-4 max-[1600px]:hidden text-sm font-normal text-muted"><Arrow row={changeRow(changes[0])} />{changes.length > 1 && ` e mais ${changes.length - 1}`}</span>}
       </p>
       <div className="flex h-11 shrink-0 items-center gap-3.5 border-b border-line px-3.5 font-mono text-[13px] text-muted tabular-nums">
         <span className="w-14 text-right font-medium text-text">{seconds(now)}</span>
@@ -53,14 +60,20 @@ export function Timeline({ shot, played, t, send }: Props) {
         </div>
         <span className="w-14">{seconds(duration)}</span>
       </div>
-      <div id="moments" ref={box} className="relative min-h-0 flex-1 overflow-y-auto pb-2 text-[13px]">
-        <div className="sticky top-0 grid grid-cols-[82px_minmax(0,330px)_1fr] bg-panel px-3.5 py-1 text-xs font-semibold text-muted"><span>Tempo</span><span>O que acontece</span><span>Velocidade</span></div>
+      <div id="moments" ref={box} className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-2 text-[13px]">
+        <div className={clsx('sticky top-0 grid bg-panel px-3.5 py-1 text-xs font-semibold text-muted', grid)}>
+          <span>Tempo</span><span>O que acontece</span>{was && <span>Velocidade</span>}
+          <span className="flex justify-between">{was ? 'No jogo publicado' : 'Velocidade'}
+            <span className={clsx('flex gap-4 font-normal', was && 'max-[1600px]:hidden')}>{(Object.keys(MARK) as Moment['kind'][]).map((k) => <span key={k} className="flex items-center gap-2"><i className={MARK[k]} />{MARK_NAME[k]}</span>)}</span>
+          </span>
+        </div>
         {moments.map((m, i) => (
           <button key={i} type="button" ref={i === at ? row : undefined} aria-current={i === at} onClick={() => send({ cmd: 'seek', t: m.t })}
-            className={clsx('grid w-full grid-cols-[82px_minmax(0,330px)_1fr] px-3.5 text-left leading-[23px] text-muted hover:bg-hover', i === at && 'bg-raised')}>
+            className={clsx('grid w-full px-3.5 text-left leading-[23px] text-muted hover:bg-hover', grid, i === at && 'bg-raised')}>
             <span className="font-mono tabular-nums">{seconds(m.t)}</span>
-            <span className={clsx('truncate', i <= at && 'font-medium text-text')}>{m.text}</span>
+            <span className={clsx('truncate', i <= at && 'font-medium text-text')}>{m.text}{m.all.length > 1 && `, ${m.all.length} vezes`}</span>
             <span className="font-mono tabular-nums">{number(m.speed, 2)} m/s</span>
+            {beside && <span className={clsx('truncate', beside[i] !== 'igual' && 'text-edit')}>{beside[i]}</span>}
           </button>
         ))}
       </div>

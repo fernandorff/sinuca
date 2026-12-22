@@ -1,6 +1,6 @@
 # Shot lab: design
 
-Dec 22 2026. Approved by Fernando the same day, screen and design; steps 1 and 2 are built. He also decided that the IDE lives in this repository, that a tested change goes straight to live, and that the bugs and the phone layout come before step 1. Marks: **[his]** he decided it, **[call]** a proposal he may change, **[checked]** verified today in a throwaway prototype or by a script.
+Dec 22 2026. Approved by Fernando the same day, screen and design; steps 1 to 3 are built. He also decided that the IDE lives in this repository, that a tested change goes straight to live, and that the bugs and the phone layout come before step 1. Marks: **[his]** he decided it, **[call]** a proposal he may change, **[checked]** verified today in a throwaway prototype or by a script.
 Read with `docs/ide/game-status.md`. The picture is `docs/ide/mockup/final/shot-lab.png`.
 
 ## Intent
@@ -66,7 +66,7 @@ Three files in `src/shared/data/`, read by the game, the lab and the agents.
 - An agent's write with an unknown field, a number out of its limits or an old version is refused, naming the field.
 - JSON imports work in Node, Wrangler (dry run) and TypeScript with the settings of this repository, using `with { type: 'json' }`. **[checked]** Vite is checked in step 1.
 
-**How a change reaches the open page.** Vite, left alone, reloads the page at each change; told to ignore the folder, it goes on serving the old file. So the lab does not depend on it: Vite ignores `src/shared/data/`, and the IDE's dev server has one read-only route that gives the files as they are on disk and the published ones. The lab asks for them when it loads and once a second, checks them with the same reader the agents' server uses, and only then plays with them. A broken file keeps the last good numbers and shows its error. `createScene` reads the size of the table from `MODES` when it is created, so a change in `tables.json` reaches `MODES` first and then the scene is made again, by reloading the iframe. **[call]**
+**How a change reaches the open page.** Vite, left alone, reloads the page at each change; told to ignore the folder, it goes on serving the old file. So the lab does not depend on it: Vite ignores `src/shared/data/`, and the IDE's dev server has one read-only route that gives the files as they are on disk and the published ones. The server tells the pages when a file or `origin/main` moves, checks the files with the same reader the agents' server uses, and only then the lab plays with them. (Step 3: told by the server instead of asked once a second; same result with nothing running in between.) A broken file keeps the last good numbers and shows its error. `createScene` reads the size of the table from `MODES` when it is created, and the aim line reads the physics when its module loads, so any change reloads the iframe, which comes back at the same speed, view and moment. **[call]**
 
 **Proof that nothing changed when the numbers move:** a script plays the same shots with the code before and after and compares every place and speed of every step, without rounding, plus the events. Both tables, no power and the four powers, 500 random shots each, and the 19 test shots. Comparing only the final places would hide a difference, because `simulate` rounds them.
 
@@ -88,7 +88,7 @@ He sees each one running before the next.
 |---|---|---|
 | 1, done on Dec 22 | Nothing new: the numbers are in files | The comparison above finds no difference; all gates pass |
 | 2, done on Dec 22 | The screen with the 19 shots playing: Play, Pause, Stop, step forward and back, timeline, slow motion, two views | Each shot plays to its end with no error; paused stands still; 0.1x measures 0.1 |
-| 3 | A number changed in the file shows by itself, with the published path beside it, the marks in the list and the history | The goal script passes, writing by hand; a broken file keeps the last good numbers |
+| 3, done on Dec 22 | A number changed in the file shows by itself, with the published path beside it, the marks in the list and the history | The goal script passes, writing by hand; a broken file keeps the last good numbers |
 | 4 | Agents do it all: list, read, change, bring back, play a shot with no screen, take a picture | The whole goal script passes |
 | 5 | "Eu jogo": he aims and shoots in the lab with the numbers of now | The same shot gives the same result as in the game |
 

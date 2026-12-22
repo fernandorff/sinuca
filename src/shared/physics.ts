@@ -21,6 +21,7 @@ export type SimEvent =
 // são fatos e ficam no código
 export type Physics = typeof physicsFile;
 export const PHYSICS: Physics = physicsFile;
+export type Powers = typeof modes.powers;
 // w = velocidade do ponto de contato se a bola rolasse (ω×R); side = efeito lateral
 export type Body = BallPos & { vx: number; vy: number; wx: number; wy: number; side: number };
 
@@ -39,8 +40,9 @@ export function simulate(
   onStep?: (bodies: Body[], step: number) => void,
   table: Table = POOL,
   physics: Physics = PHYSICS,
+  powers: Powers = modes.powers,
 ): { final: BallPos[]; events: SimEvent[]; frames: BallPos[][]; steps: number } {
-  table = tableFor(table, shot.item);
+  table = tableFor(table, shot.item, powers);
   const ice = table.friction ?? 1;
   let exploded = false;
   const bodies: Body[] = start.map((b) => ({ ...b, vx: 0, vy: 0, wx: 0, wy: 0, side: 0 }));
@@ -75,7 +77,7 @@ export function simulate(
       const hit = events.find((e) => e.kind === 'hit' && e.step === step && (e.a === 0 || e.b === 0));
       if (hit?.kind === 'hit') {
         exploded = true;
-        explode(bodies, hit.a === 0 ? hit.b : hit.a);
+        explode(bodies, hit.a === 0 ? hit.b : hit.a, powers);
       }
     }
     for (const b of bodies) if (!b.pocketed) cushionsAndPockets(b, step, events, table, physics);
@@ -90,15 +92,14 @@ export function simulate(
 }
 
 // mesa: a mesa onde a tacada acontece, com o poder aplicado (caçapas dobradas ou atrito menor)
-export function tableFor(table: Table, item?: Item): Table {
-  if (item === 'giant') return { ...table, pockets: table.pockets.map((p) => ({ ...p, r: p.r * modes.powers.giantPocket })) };
-  if (item === 'ice') return { ...table, friction: modes.powers.iceFriction };
+export function tableFor(table: Table, item?: Item, powers: Powers = modes.powers): Table {
+  if (item === 'giant') return { ...table, pockets: table.pockets.map((p) => ({ ...p, r: p.r * powers.giantPocket })) };
+  if (item === 'ice') return { ...table, friction: powers.iceFriction };
   return table;
 }
 
 // bola explosiva: a bola que a branca acertou empurra as que estão em volta, mais forte quanto mais perto
-const { bombRadius: BOMB_R, bombSpeed: BOMB_V } = modes.powers;
-function explode(bodies: Body[], id: number) {
+function explode(bodies: Body[], id: number, { bombRadius, bombSpeed }: Powers) {
   const c = bodies.find((b) => b.id === id);
   if (!c) return;
   for (const b of bodies) {
@@ -106,8 +107,8 @@ function explode(bodies: Body[], id: number) {
     const dx = b.x - c.x;
     const dy = b.y - c.y;
     const d = len(dx, dy);
-    if (d === 0 || d > BOMB_R) continue;
-    const k = (BOMB_V * (1 - d / BOMB_R)) / d;
+    if (d === 0 || d > bombRadius) continue;
+    const k = (bombSpeed * (1 - d / bombRadius)) / d;
     b.vx += dx * k;
     b.vy += dy * k;
   }

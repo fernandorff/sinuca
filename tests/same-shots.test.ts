@@ -70,7 +70,7 @@ function play(table: Table, start: typeof rack, item: Item | undefined, shots: n
 
 // Pontos em dobro fica de fora: não mexe na física
 const ITEMS = [undefined, 'giant', 'bomb', 'ice'] as const;
-const TABLES = { pool: [POOL, rack], snooker: [SNOOKER, snookerRack] } as const;
+const TABLES = { pool: [POOL, () => rack()], snooker: [SNOOKER, () => snookerRack()] } as const;
 
 test('the shots are the same as before the numbers moved to files', { timeout: 120_000 }, () => {
   const now: Record<string, string> = {};

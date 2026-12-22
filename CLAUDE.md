@@ -10,7 +10,8 @@ Jogo no ar: https://sinuca.fernandorffdev.com · sinuca 3D online para jogar com
 src/shared/   lógica do jogo, roda igual no servidor e no navegador
   physics.ts    física 2D determinística (passo 1/240 s): bolas, tabelas, caçapas, efeito, throw, poderes
   aim.ts        previsão da mira (bola fantasma e caminho com efeito); só desenho, não entra na física
-  data/         os números que se ajustam: physics.json, tables.json e modes.json (o código só lê; mude aqui)
+  data/         os números que se ajustam: physics.json, tables.json e modes.json (o código só lê; mude aqui).
+                history.json guarda cada mudança (data, arquivo, campo, antes, depois, pedido, motivo; a mais nova primeiro); o jogo não lê
   table.ts      as mesas (pool e snooker), caçapas e arrumação das bolas de cada modo
   rules/        regras puras por modo: eightball, sinuca, snooker (e com poderes), matamata, free; index.ts registra os modos
   room.ts       máquina de estados da mesa (assentos, vez, votos, tempo, log); pura, sem Cloudflare
@@ -35,6 +36,7 @@ npx tsc --noEmit -p .                # tipos do cliente e do compartilhado
 npx tsc --noEmit -p src/worker       # tipos do servidor
 npx tsc --noEmit -p tools            # tipos da IDE
 npm run ide                          # IDE em http://127.0.0.1:5192/tools/ide/ (?shot=one-rail abre numa tacada)
+                                     # mudou um número no arquivo, a tela mostra sozinha ao lado do publicado (origin/main)
 npx vitest run                       # testes
 npx vite build                       # build do cliente (dist/)
 node scripts/smoke.mjs <url>         # teste rápido (padrão http://localhost:8787)

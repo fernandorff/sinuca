@@ -26,6 +26,7 @@ function pockets(L: number, W: number, R: number, corner: number, side: number, 
 }
 
 export type TableFile = typeof tables.pool;
+export type SnookerFile = typeof tables.snooker;
 export function tableFrom(t: TableFile): Table {
   return {
     L: t.length,
@@ -48,16 +49,17 @@ export const SNOOKER = tableFrom(tables.snooker);
 export const BAULK_X = tables.snooker.baulk;
 export const D_R = tables.snooker.d;
 
+// As arrumações aceitam as medidas de fora só para a IDE comparar duas mesas; o jogo chama sem argumento.
 // marca de cada cor pelo valor: 2 amarela, 3 verde, 4 marrom, 5 azul, 6 rosa, 7 preta
-export function colorSpot(value: number): { x: number; y: number } {
-  const { L: SL, W: SW } = SNOOKER;
+export function colorSpot(value: number, t: SnookerFile = tables.snooker): { x: number; y: number } {
+  const { length: SL, width: SW, baulk, d } = t;
   const spots: Record<number, { x: number; y: number }> = {
-    2: { x: BAULK_X, y: SW / 2 + D_R },
-    3: { x: BAULK_X, y: SW / 2 - D_R },
-    4: { x: BAULK_X, y: SW / 2 },
+    2: { x: baulk, y: SW / 2 + d },
+    3: { x: baulk, y: SW / 2 - d },
+    4: { x: baulk, y: SW / 2 },
     5: { x: SL / 2, y: SW / 2 },
     6: { x: (SL * 3) / 4, y: SW / 2 },
-    7: { x: SL - tables.snooker.blackFromEnd, y: SW / 2 },
+    7: { x: SL - t.blackFromEnd, y: SW / 2 },
   };
   return spots[value];
 }
@@ -71,31 +73,31 @@ function triangle(rows: number[][], apexX: number, y: number, r: number): BallPo
   return rows.flatMap((row, k) => row.map((id, j) => ({ id, x: apexX + k * dx, y: y + (j - k / 2) * gap, pocketed: false })));
 }
 
-export function rack(): BallPos[] {
-  return [{ id: 0, x: HEAD_X, y: W / 2, pocketed: false }, ...triangle(RACK_ROWS, FOOT.x, FOOT.y, R)];
+export function rack({ length, width, ball }: TableFile = tables.pool): BallPos[] {
+  return [{ id: 0, x: length / 4, y: width / 2, pocketed: false }, ...triangle(RACK_ROWS, (length * 3) / 4, width / 2, ball)];
 }
 
-const CUE_IN_D = { id: 0, x: BAULK_X - 0.12, y: SNOOKER.W / 2 + 0.08, pocketed: false };
+const cueInD = (t: SnookerFile): BallPos => ({ id: 0, x: t.baulk - 0.12, y: t.width / 2 + 0.08, pocketed: false });
 
 // Sinuca brasileira: ids 1..7 valem o próprio número; a vermelha (1) entre a rosa e a tabela
-export function sinucaRack(): BallPos[] {
-  const pink = colorSpot(6);
+export function sinucaRack(t: SnookerFile = tables.snooker): BallPos[] {
+  const pink = colorSpot(6, t);
   return [
-    { ...CUE_IN_D },
-    { id: 1, x: pink.x, y: (SNOOKER.W / 2 + SNOOKER.W) / 2, pocketed: false },
-    ...[2, 3, 4, 5, 6, 7].map((v) => ({ id: v, ...colorSpot(v), pocketed: false })),
+    cueInD(t),
+    { id: 1, x: pink.x, y: (t.width / 2 + t.width) / 2, pocketed: false },
+    ...[2, 3, 4, 5, 6, 7].map((v) => ({ id: v, ...colorSpot(v, t), pocketed: false })),
   ];
 }
 
 // Snooker: vermelhas 1..15 em triângulo atrás da rosa; cores 16..21 valem id − 14 (16 amarela … 21 preta)
 export const SNOOKER_COLOR_BASE = 14;
-export function snookerRack(): BallPos[] {
-  const pink = colorSpot(6);
+export function snookerRack(t: SnookerFile = tables.snooker): BallPos[] {
+  const pink = colorSpot(6, t);
   const reds = [[1], [2, 3], [4, 5, 6], [7, 8, 9, 10], [11, 12, 13, 14, 15]];
   return [
-    { ...CUE_IN_D },
-    ...triangle(reds, pink.x + 2 * SNOOKER.R + 0.004, SNOOKER.W / 2, SNOOKER.R),
-    ...[2, 3, 4, 5, 6, 7].map((v) => ({ id: v + SNOOKER_COLOR_BASE, ...colorSpot(v), pocketed: false })),
+    cueInD(t),
+    ...triangle(reds, pink.x + 2 * t.ball + 0.004, t.width / 2, t.ball),
+    ...[2, 3, 4, 5, 6, 7].map((v) => ({ id: v + SNOOKER_COLOR_BASE, ...colorSpot(v, t), pocketed: false })),
   ];
 }
 
@@ -116,10 +118,10 @@ export function respot(balls: BallPos[], id: number, x: number, y: number, dir: 
 }
 
 // Mata-mata: 4 vermelhas (1 a 4) e 4 amarelas (5 a 8) em triângulo de 1, 2, 3 e 2 bolas, cores alternadas
-export function matamataRack(): BallPos[] {
+export function matamataRack({ length, width, ball }: TableFile = tables.pool): BallPos[] {
   const rows = [[1], [5, 2], [6, 3, 7], [4, 8]];
-  const gap = 2 * R + 0.0002;
+  const gap = 2 * ball + 0.0002;
   const dx = (gap * Math.sqrt(3)) / 2;
-  const balls = rows.flatMap((row, k) => row.map((id, j) => ({ id, x: FOOT.x + k * dx, y: FOOT.y + (j - (row.length - 1) / 2) * gap, pocketed: false })));
-  return [{ id: 0, x: HEAD_X, y: W / 2, pocketed: false }, ...balls];
+  const balls = rows.flatMap((row, k) => row.map((id, j) => ({ id, x: (length * 3) / 4 + k * dx, y: width / 2 + (j - (row.length - 1) / 2) * gap, pocketed: false })));
+  return [{ id: 0, x: length / 4, y: width / 2, pocketed: false }, ...balls];
 }

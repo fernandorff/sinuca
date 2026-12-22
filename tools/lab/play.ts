@@ -2,14 +2,18 @@
 // call it, so only the time travels between them.
 import { simulate, type SimEvent } from '../../src/shared/physics.ts';
 import { COLOR_NAME } from '../../src/shared/log.ts';
-import { MODES, type Mode } from '../../src/shared/rules/index.ts';
-import { SNOOKER_COLOR_BASE, type BallPos, type Table } from '../../src/shared/table.ts';
-import type { LabShot } from './shots.ts';
+import type { Mode } from '../../src/shared/rules/index.ts';
+import { SNOOKER_COLOR_BASE, tableFrom, type BallPos, type Table } from '../../src/shared/table.ts';
+import type { Data } from './data.ts';
+import { tableOf, type LabShot } from './shots.ts';
 
 export const STEPS = 240; // of the physics, in one second
 const FRAMES = 60; // places kept by simulate, in one second
 
-export type Moment = { t: number; kind: SimEvent['kind']; text: string; speed: number }; // speed: how fast the ball arrives, in m/s
+// one hit, rail or pocket. key: the same one in another game, by the balls themselves, since fifteen of them are called "Vermelha"
+export type Single = { key: string; ball: number; t: number; x: number; y: number };
+// speed: how fast the ball arrives, in m/s. all: the equal ones of the same instant, which are one line
+export type Moment = { t: number; kind: SimEvent['kind']; text: string; speed: number; all: Single[] };
 type Turn = { ball: number; t: number; x: number; y: number };
 export type Played = {
   table: Table;
@@ -39,9 +43,9 @@ function railName({ x, y }: { x: number; y: number }, { L, W }: Table): string {
   return near.sort((a, b) => a[0] - b[0])[0][1];
 }
 
-export function playShot({ mode, balls, shot }: LabShot): Played {
-  const { table } = MODES[mode];
-  const { events, frames, steps } = simulate(balls, shot, undefined, table);
+export function playShot({ mode, balls, shot }: LabShot, { physics, tables, modes }: Data): Played {
+  const table = tableFrom(tables[tableOf(mode)]);
+  const { events, frames, steps } = simulate(balls, shot, undefined, table, physics, modes.powers);
   // played again for what the result does not keep: the real speed of the balls (the `v` of an event is only the part of it that
   // goes against the other ball or the rail) and their exact place at each event, between two frames
   const name = (id: number) => ballName(mode, id);
@@ -54,21 +58,21 @@ export function playShot({ mode, balls, shot }: LabShot): Played {
       const e = todo.shift()!;
       const t = step / STEPS;
       const arrives = (id: number) => before.get(id) ?? 0;
-      for (const id of e.kind === 'hit' ? [e.a, e.b] : e.kind === 'cushion' ? [e.ball] : []) {
-        const { x, y } = bodies.find((b) => b.id === id)!;
-        turns.push({ ball: id, t, x, y });
-      }
+      const place = (id: number) => bodies.find((b) => b.id === id)!;
+      for (const id of e.kind === 'hit' ? [e.a, e.b] : e.kind === 'cushion' ? [e.ball] : []) turns.push({ ball: id, t, x: place(id).x, y: place(id).y });
+      const add = (id: number, text: string, speed: number, key: string) => moments.push({ t, kind: e.kind, text, speed, all: [{ key: `${e.kind} ${key}`, ball: id, t, x: place(id).x, y: place(id).y }] });
       if (e.kind === 'hit') {
         const [by, on] = arrives(e.a) >= arrives(e.b) ? [e.a, e.b] : [e.b, e.a];
         // in a break the hit crosses several still balls in one step, and there only the event knows how strong it was
-        moments.push({ t, kind: e.kind, text: `${name(by)} bateu na ${lower(name(on))}`, speed: Math.max(arrives(by), e.v ?? 0) });
+        add(by, `${name(by)} bateu na ${lower(name(on))}`, Math.max(arrives(by), e.v ?? 0), `${e.a} ${e.b}`);
       } else if (e.kind === 'cushion') {
-        const { x, y } = turns[turns.length - 1];
-        moments.push({ t, kind: e.kind, text: `${name(e.ball)} na tabela ${railName({ x, y }, table)}`, speed: arrives(e.ball) });
-      } else moments.push({ t, kind: e.kind, text: `${name(e.ball)} cai ${pocketName(e.pocket)}`, speed: arrives(e.ball) });
+        const rail = railName(place(e.ball), table);
+        add(e.ball, `${name(e.ball)} na tabela ${rail}`, arrives(e.ball), `${e.ball} ${rail}`);
+      }
+      else add(e.ball, `${name(e.ball)} cai ${pocketName(e.pocket)}`, arrives(e.ball), `${e.ball}`);
     }
     before = new Map(bodies.map((b) => [b.id, Math.sqrt(b.vx * b.vx + b.vy * b.vy)]));
-  }, table);
+  }, table, physics, modes.powers);
   return {
     table,
     frames,
@@ -82,15 +86,15 @@ export function playShot({ mode, balls, shot }: LabShot): Played {
 
 // "Vermelha bateu na vermelha" six times in the same hundredth of a second is one line
 function together(moments: Moment[]): Moment[] {
-  const out: (Moment & { times: number })[] = [];
+  const out: Moment[] = [];
   for (const m of moments) {
     const same = out.find((o) => o.text === m.text && m.t - o.t < 0.01);
     if (same) {
-      same.times++;
+      same.all.push(...m.all);
       same.speed = Math.max(same.speed, m.speed);
-    } else out.push({ ...m, times: 1 });
+    } else out.push({ ...m });
   }
-  return out.map(({ times, text, ...m }) => ({ ...m, text: times > 1 ? `${text}, ${times} vezes` : text }));
+  return out;
 }
 
 // where a ball goes, from the start until it stops or falls, with the exact corners at the hits
@@ -126,4 +130,4 @@ export function verdict({ mode }: LabShot, { potted }: Played): string {
   const first = others.length === 1 ? `${withArticle(ballName(mode, others[0].ball))} cai ${pocketName(others[0].pocket)}` : others.length ? `Caem ${others.length} bolas` : '';
   return [first, cue ? 'A branca cai: falta' : ''].filter(Boolean).map((s) => s + '.').join(' ');
 }
-const withArticle = (name: string) => 'A ' + lower(name);
+export const withArticle = (name: string) => 'A ' + lower(name);

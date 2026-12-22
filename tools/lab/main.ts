@@ -2,28 +2,41 @@
 // undone, so another shot is another address.
 import { advanceScene, drawScene, realFrame, realNow } from './clock-page.ts';
 import { createScene } from '../../src/client/scene.ts';
+import { besideOf, differenceOf } from './compare.ts';
+import type { DataAnswer } from './data.ts';
 import { createPaths } from './paths.ts';
 import { placesAt, playShot, STEPS } from './play.ts';
 import { createPlayer } from './player.ts';
 import { SPEEDS, type CmdMessage, type StateMessage, type View } from './protocol.ts';
-import { LAB_SHOTS } from './shots.ts';
+import { labShots } from './shots.ts';
 
 const tell = (m: StateMessage) => parent.postMessage(m, location.origin);
 
 const asked = new URLSearchParams(location.search);
-const shot = LAB_SHOTS.find((s) => s.id === asked.get('shot')) ?? LAB_SHOTS[0];
+const answer = await fetch('/lab/data');
+if (!answer.ok) throw new Error(await answer.json());
+const { now, published } = (await answer.json()) as DataAnswer;
+const shots = labShots(now.tables);
+const index = Math.max(0, shots.findIndex((s) => s.id === asked.get('shot')));
+const shot = shots[index];
 let view: View = asked.get('view') === 'aim' ? 'aim' : 'top';
-const played = playShot(shot);
+const played = playShot(shot, now);
+// the published path, only where there is something to see beside the new one
+const old = published && playShot(labShots(published.tables)[index], published);
+const was = old && (!differenceOf(played, old).same || besideOf(played, old).some((x) => x !== 'igual')) ? old : null;
 const player = createPlayer(played.duration);
 const askedSpeed = Number(asked.get('speed'));
 if (SPEEDS.includes(askedSpeed)) player.speed = askedSpeed;
+// loaded again because a number changed: it goes on paused or stopped, as it was
+if (asked.get('run') === '0') player.stop();
+else if (asked.has('t')) player.seek(Number(asked.get('t')) || 0);
 
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!;
 const scene = createScene(canvas, shot.mode);
 // it goes down to the simple picture when it reads few frames a second, and here it reads the lab's clock
 scene.lowQuality = () => {};
 scene.setShotGiant(shot.shot.item === 'giant');
-const paths = createPaths(document.querySelector<SVGSVGElement>('#paths')!, canvas, scene, shot, played);
+const paths = createPaths(document.querySelector<SVGSVGElement>('#paths')!, canvas, scene, shot, played, was);
 
 const { dx, dy, power, spinX, spinY, item } = shot.shot;
 const angle = Math.atan2(dy, dx);
@@ -53,7 +66,10 @@ function tellState() {
 // a jump: what was under way ends at once, so a ball that fell is already at the bottom of the pocket
 function jumped() {
   striking = false;
-  scene.setBalls(placesAt(played, player.t));
+  const places = placesAt(played, player.t);
+  // the scene drops a ball in the pocket nearest to where it last saw it, so each one goes by its own pocket first
+  scene.setBalls(places.map((b) => (b.pocketed ? { ...b, ...played.table.pockets[played.potted.find((p) => p.ball === b.id)!.pocket], pocketed: false } : b)));
+  scene.setBalls(places);
   advanceScene(1000);
   next = played.events.findIndex((e) => e.step / STEPS > player.t);
   if (next < 0) next = played.events.length;

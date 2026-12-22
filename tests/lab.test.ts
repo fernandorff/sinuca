@@ -1,16 +1,24 @@
 /// <reference types="vite/client" />
 // O laboratório de tacadas (tools/): o tempo, as 19 tacadas e o muro entre ele e o jogo.
 import { describe, expect, it, vi } from 'vitest';
+import history from '../src/shared/data/history.json' with { type: 'json' };
 import modes from '../src/shared/data/modes.json' with { type: 'json' };
 import physics from '../src/shared/data/physics.json' with { type: 'json' };
 import tables from '../src/shared/data/tables.json' with { type: 'json' };
 import { onKey } from '../tools/ide/ide-keys.ts';
-import { numbersOf } from '../tools/ide/numbers.ts';
-import { pathOf, placesAt, playShot, traced, verdict } from '../tools/lab/play.ts';
+import { changeRow, errorText, numbersOf } from '../tools/ide/numbers.ts';
+import { besideOf, compareAll, differenceOf, groupsOf, verdictBeside, whiteApart } from '../tools/lab/compare.ts';
+import { changesOf, parseFile, parseHistory, type Data } from '../tools/lab/data.ts';
+import { pathOf, placesAt, playShot as play, traced, verdict } from '../tools/lab/play.ts';
 import { AFTER, BEFORE, STEP, createPlayer } from '../tools/lab/player.ts';
-import { LAB_SHOTS } from '../tools/lab/shots.ts';
+import { labShots, type LabShot } from '../tools/lab/shots.ts';
 
 const code = import.meta.glob<string>(['../src/**/*.ts', '../index.html', '../vite.config.ts'], { query: '?raw', import: 'default', eager: true });
+const NOW: Data = { physics, tables, modes };
+const LAB_SHOTS = labShots(tables);
+const playShot = (shot: LabShot, data = NOW) => play(shot, data);
+// a tabela mais viva da imagem aprovada: 0,75 para 0,80
+const LIVELY: Data = { ...NOW, physics: { ...physics, cushionReturn: 0.8 } };
 const shotOf = (id: string) => LAB_SHOTS.find((s) => s.id === id)!;
 
 describe('as tacadas de teste', () => {
@@ -117,10 +125,95 @@ describe('o tempo do laboratório', () => {
 
 it('todo número da física, das mesas e dos poderes aparece na tela, com nome', () => {
   const count = (o: object) => Object.keys(o).length;
-  const rows = (mode: 'eightball' | 'snooker') => numbersOf(mode).flatMap((g) => g.rows);
+  const rows = (mode: 'eightball' | 'snooker') => numbersOf(NOW, null, mode).flatMap((g) => g.rows);
   expect(rows('eightball')).toHaveLength(count(physics) + count(tables.pool));
   expect(rows('snooker')).toHaveLength(count(physics) + count(tables.snooker));
-  expect((['giant', 'ice', 'bomb'] as const).flatMap((item) => numbersOf('powers', item)[0].rows)).toHaveLength(count(modes.powers));
+  expect((['giant', 'ice', 'bomb'] as const).flatMap((item) => numbersOf(NOW, null, 'powers', item)[0].rows)).toHaveLength(count(modes.powers));
+});
+
+describe('um número mudou', () => {
+  it('a tacada usa os números que recebe: com a tabela em 0,80 a bola 3 cai no meio', () => {
+    const [now, old] = [LIVELY, NOW].map((d) => playShot(shotOf('one-rail'), d));
+    expect([now.potted, old.potted]).toEqual([[{ ball: 3, pocket: 5 }], []]);
+    expect(verdictBeside(shotOf('one-rail'), now, old)).toEqual(['A bola 3 agora cai no meio, embaixo.', 'No jogo publicado, não cai.']);
+    expect(whiteApart(now, old)).toBeCloseTo(0.29, 2);
+    expect(besideOf(now, old).slice(0, 3)).toEqual(['igual', 'igual', 'igual']);
+    expect(besideOf(now, old)[3]).toMatch(/cm ao lado/);
+    expect(besideOf(now, old)[now.moments.findIndex((m) => m.kind === 'pocket')]).toBe('não cai');
+  });
+
+  it('diz igual ou não acontece pela bola, não pelo nome, também na linha que junta várias batidas', () => {
+    for (const id of ['bomb', 'break-snooker']) {
+      const [now, old] = [LIVELY, NOW].map((d) => playShot(shotOf(id), d));
+      const there = old.moments.flatMap((m) => m.all);
+      besideOf(now, old).forEach((text, i) => {
+        const { all } = now.moments[i];
+        if (text === 'igual') for (const one of all) expect(there.some((o) => o.key === one.key && Math.abs(o.t - one.t) <= 0.05)).toBe(true);
+        // só não acontece se todas as vezes daquelas duas bolas já tiveram par antes
+        if (text === 'não acontece') for (const one of all) expect(there.filter((o) => o.key === one.key).length).toBeLessThan(now.moments.slice(0, i + 1).flatMap((m) => m.all).filter((o) => o.key === one.key).length);
+      });
+    }
+    const same = playShot(shotOf('break-snooker'));
+    expect(new Set(besideOf(same, same))).toEqual(new Set(['igual']));
+  });
+
+  it('cair em outra caçapa também muda o resultado', () => {
+    const shot = shotOf('one-rail');
+    const now = playShot(shot, LIVELY);
+    const old = { ...now, potted: [{ ball: 3, pocket: 2 }] };
+    expect(differenceOf(now, old)).toEqual({ same: false, result: 'cai em outra caçapa' });
+    expect(verdictBeside(shot, now, old)).toEqual(['A bola 3 agora cai no meio, embaixo.', 'No jogo publicado, cai no canto de baixo, à direita.']);
+    expect(besideOf(now, old)[now.moments.findIndex((m) => m.kind === 'pocket')]).toBe('cai no canto de baixo, à direita');
+  });
+
+  it('a lista põe na frente só as quatro tacadas com outro resultado', () => {
+    const marks = compareAll(LIVELY, NOW);
+    const [first] = groupsOf(LAB_SHOTS, marks);
+    expect([first.name, first.shots.map((s) => [s.id, marks.get(s.id)!.result])]).toEqual(['Mudou o resultado', [['one-rail', 'agora cai'], ['rail-spin', 'a branca não cai mais'], ['along-rail', 'não cai mais'], ['bomb', 'não caem mais']]]);
+    expect(marks.get('full-power')).toEqual({ same: true, result: '' });
+    expect([...compareAll(NOW, NOW).values()].every((m) => m.same && !m.result)).toBe(true);
+    expect(groupsOf(LAB_SHOTS, null).flatMap((g) => g.shots)).toHaveLength(19);
+  });
+
+  it('a mesa e os poderes também vêm de fora', () => {
+    const longer: Data = { ...NOW, tables: { ...tables, pool: { ...tables.pool, length: 2.84 } } };
+    expect(labShots(longer.tables).find((s) => s.id === 'break-eightball')!.balls[0].x).toBeCloseTo(0.71, 9);
+    expect(playShot(shotOf('one-rail'), longer).table.L).toBe(2.84);
+    const quiet: Data = { ...NOW, modes: { ...modes, powers: { ...modes.powers, bombSpeed: 0 } } };
+    expect(playShot(shotOf('bomb'), quiet).duration).not.toBe(playShot(shotOf('bomb')).duration);
+  });
+
+  it('diz o que mudou, com os dois números na mesma escrita', () => {
+    expect(changesOf(NOW, NOW)).toEqual([]);
+    const [change, ...others] = changesOf(NOW, LIVELY);
+    expect([change, others]).toEqual([{ file: 'physics', field: 'cushionReturn', before: 0.75, after: 0.8 }, []]);
+    expect(changeRow(change)).toEqual({ name: 'Quanto a tabela devolve', unit: '', was: '0,75', value: '0,80' });
+    expect(changeRow({ file: 'tables', field: 'pool.length', before: 2.54, after: 2.84 }).name).toBe('Mesa de pool, comprimento');
+    expect(changeRow({ file: 'modes', field: 'powers.bombRadius', before: 0.4, after: 0.5 })).toMatchObject({ name: 'Alcance da explosão', was: '40', value: '50', unit: 'cm' });
+    expect(numbersOf(LIVELY, NOW, 'eightball').flatMap((g) => g.rows).filter((r) => r.was !== undefined)).toHaveLength(1);
+  });
+});
+
+describe('o leitor dos arquivos', () => {
+  const broken = (file: 'physics' | 'tables' | 'modes', change: object) => () => parseFile(file, JSON.stringify({ ...NOW[file], ...change }));
+  it('aceita os de hoje', () => {
+    for (const file of ['physics', 'tables', 'modes'] as const) expect(parseFile(file, JSON.stringify(NOW[file]))).toEqual(NOW[file]);
+    expect(parseHistory(JSON.stringify(history))).toEqual(history);
+  });
+
+  it('recusa o resto dizendo o campo', () => {
+    expect(broken('physics', { cushionReturn: 75 })).toThrow('cushionReturn: 75 está fora do limite (de 0 a 1)');
+    expect(broken('physics', { cushionReturn: '0.8' })).toThrow('cushionReturn: não é um número');
+    expect(broken('physics', { cushionReturn: undefined })).toThrow('falta cushionReturn');
+    expect(broken('physics', { cushion: 1 })).toThrow('cushion: campo desconhecido');
+    expect(broken('tables', { pool: { ...tables.pool, ball: 0 } })).toThrow('pool.ball: 0 está fora');
+    expect(broken('modes', { seats: { ...modes.seats, free: [9] } })).toThrow('seats.free');
+    expect(broken('modes', { powerOfColor: { ...modes.powerOfColor, blue: 'fire' } })).toThrow('powerOfColor.blue');
+    expect(errorText('physics', 'cushionReturn: 75 está fora')).toBe('Quanto a tabela devolve (cushionReturn): 75 está fora');
+    expect(errorText('physics', 'falta cushionReturn')).toBe('falta cushionReturn');
+    expect(() => parseFile('physics', '{ "slideFriction": 0.')).toThrow('JSON');
+    expect(() => parseHistory('[{ "date": "2026-12-22" }]')).toThrow('mudança 1');
+  });
 });
 
 it('nada em src/ nem na página do jogo fala de tools/: o laboratório fica fora do jogo publicado', () => {
