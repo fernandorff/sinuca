@@ -69,6 +69,7 @@ node scripts/smoke.mjs <url>         # teste rápido (padrão http://localhost:8
 | 22/12 | IDE agêntica do jogo neste repositório (`docs/ide`), fora do jogo publicado | agentes mudam os números e testam as tacadas; o dono assiste e julga |
 | 22/12 | Confirmado: mudança testada vai direto para o ar, sem perguntar | jogar a versão nova na hora |
 | 22/12 | No celular a mesa fica com a tela: opções todas à vista em linhas finas, sem os títulos dos blocos; força, efeito e Tacar numa coluna à direita; nenhum aviso cobre a mesa | a mesa ocupava de 8% a 21% da tela; agora, perto da metade |
+| 22/12 | Mata-mata: a caçapa da última bola se canta tocando nela; no computador os botões continuam | as setas eram difíceis de ligar à caçapa |
 
 ## Testar no navegador
 

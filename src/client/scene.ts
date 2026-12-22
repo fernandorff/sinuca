@@ -391,11 +391,18 @@ export function createScene(canvas: HTMLCanvasElement, mode: Mode) {
   giantRings.visible = false;
   scene.add(giantRings);
   let shotGiant = false;
-  // mata-mata: anel na caçapa cantada para a última bola
-  const calledRing = new THREE.Mesh(new THREE.RingGeometry(pockets[0].r * 0.95, pockets[0].r * 1.25, 40), ringMat);
-  calledRing.rotation.x = -Math.PI / 2;
-  calledRing.visible = false;
-  scene.add(calledRing);
+  // mata-mata, última bola: anel fraco nas seis caçapas (é só tocar) e forte na cantada; por cima da madeira,
+  // que esconderia metade do anel dos cantos
+  const callRings = pockets.map((p) => {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(p.r * 0.95, p.r * 1.25, 40), ringMat.clone());
+    ring.material.depthTest = false;
+    ring.renderOrder = 1;
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.copy(toScene(p.x, p.y)).setY(0.005);
+    ring.visible = false;
+    scene.add(ring);
+    return ring;
+  });
   // o caminho da branca sai de uma simulação: só refaz quando a mira, a força, o efeito ou as bolas mudam
   let pathKey = '';
   let preview: ReturnType<typeof shotPreview> = null;
@@ -711,9 +718,13 @@ export function createScene(canvas: HTMLCanvasElement, mode: Mode) {
       cueState = { visible, angle, pull, power: shot.power, spinX: shot.spinX, spinY: shot.spinY, item: shot.item ?? null };
       invalidate();
     },
-    setCalledPocket(p: number | null) {
-      calledRing.visible = p !== null;
-      if (p !== null) calledRing.position.copy(toScene(pockets[p].x, pockets[p].y)).setY(0.005);
+    // offer: a vez pede para cantar, então as seis aparecem
+    setCalledPocket(called: number | null, offer: boolean) {
+      callRings.forEach((ring, i) => {
+        ring.visible = offer || i === called;
+        ring.material.opacity = i === called ? 1 : 0.4;
+        ring.scale.setScalar(i === called ? 1.25 : 1);
+      });
       invalidate();
     },
     // anel da Caçapa gigante durante a tacada de quem usou
@@ -730,6 +741,17 @@ export function createScene(canvas: HTMLCanvasElement, mode: Mode) {
     follow(pos: { x: number; y: number } | null) {
       follow = pos;
       invalidate();
+    },
+    // caçapa tocada: até 30 px do centro dela na tela, o tamanho de um dedo
+    pickPocket(clientX: number, clientY: number): number | null {
+      const rect = canvas.getBoundingClientRect();
+      const i = pockets.findIndex((p) => {
+        const v = toScene(p.x, p.y).project(camera);
+        const dx = ((v.x + 1) / 2) * rect.width + rect.left - clientX;
+        const dy = ((1 - v.y) / 2) * rect.height + rect.top - clientY;
+        return v.z < 1 && dx * dx + dy * dy < 900;
+      });
+      return i < 0 ? null : i;
     },
     pickTable(clientX: number, clientY: number): { x: number; y: number } | null {
       const rect = canvas.getBoundingClientRect();

@@ -222,7 +222,7 @@ export function renderHud(
   };
   // mata-mata: cantar a caçapa da última bola, com os botões no desenho da mesa (vista de cima, deitada)
   const callRow = () => {
-    if (!g || you.seat === null || room.rolling || !needsCall(room)) return null;
+    if (!g || you.seat === null || root.matches('.rolling') || !needsCall(room)) return null;
     if (!isTeamGame(g) || (g.turn !== you.seat && !(g.seats > 2 && g.turn % 2 === you.seat % 2 && !room.seats[g.turn]?.connected))) return null;
     const called = act.called();
     const btn = (p: number, label: string) =>
@@ -301,7 +301,8 @@ export function renderHud(
   const canStart = MODES[room.mode].seats.includes(seated);
   const winners = g ? winnersOf(g) : null;
   const winnerNames = (winners ?? []).map((i) => room.seats[i]?.name).filter(Boolean).join(' e ');
-  const rule = g && room.phase === 'aiming' ? targetText(g) : '';
+  const calling = callRow();
+  const rule = calling ? (act.called() === null ? 'Última bola: toque na caçapa' : 'Caçapa cantada') : g && room.phase === 'aiming' ? targetText(g) : '';
   // "Sua vez." e, separado, como jogar (texto de main.ts): no celular o como jogar dá lugar à regra da vez
   const [now, how] = status.split(/ (?=Mire, )/);
 
@@ -372,7 +373,7 @@ export function renderHud(
     animating && el('button', { type: 'button', class: 'skip', onclick: act.skip }, 'Pular ⏭'),
     el('div', { class: 'status main' }, now, how && el('span', { class: now.length > 30 ? 'how wide' : 'how' }, ' Mire, escolha a força e aperte Tacar', wide(' (ou Espaço)'), '.')),
     powersRow(),
-    callRow(),
+    calling,
     // votação aberta aparece para todos, não só no menu (pedido do Fernando, 17/10/2026)
     ...room.seats.flatMap((x, i) => {
       const votes = room.kickVotes?.[i] ?? 0;

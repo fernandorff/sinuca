@@ -136,6 +136,7 @@ function startRoom(id: string, name: string) {
         status = valid ? 'Branca posicionada. Mire e aperte Tacar.' : 'A branca não pode ficar aí.';
         draw();
       },
+      onCall: draw,
     });
     return (view = { scene, controls });
   }
@@ -325,7 +326,7 @@ function startRoom(id: string, name: string) {
     wasMine = myTurn(r);
     if (myTurn(r) && g) {
       const cue = g.balls.find((b) => b.id === 0)!;
-      controls.enable({ ballInHand: g.ballInHand, cue, cueValid: (p) => cueOk(g, p) });
+      controls.enable({ ballInHand: g.ballInHand, cue, cueValid: (p) => cueOk(g, p), mustCall: needsCall(r) });
     } else controls.enable(null);
     draw();
   }

@@ -195,11 +195,12 @@ body.in-room::after { content: ''; position: fixed; inset: 0; pointer-events: no
   .status.main:empty { display: block; visibility: hidden; }
   .status.main:empty::before { content: '.'; }
   .status.rule { order: 2; margin: 0; color: var(--fg); }
-  .status.powers, .status.call-row, .status.kick-alert, .status.join-box { order: 3; }
+  .status.powers, .status.kick-alert, .status.join-box { order: 3; }
   .hud:has(> .rule) .how { display: none; }
   .center-actions, .skip, .badge { position: fixed; }
   .log { position: fixed; z-index: 1; margin: 0; background: rgba(12, 9, 6, .94); }
-  .call-row button { min-height: 34px; padding: 2px 12px; }
+  /* aqui se canta tocando na caçapa */
+  .status.call-row { display: none; }
   .status.powers { gap: 4px; padding: 4px; }
   .status.powers button { min-height: 34px; padding: 2px 6px; gap: 3px; font-size: .74rem; }
   .status.powers > span { padding: 0 4px; }
@@ -214,7 +215,6 @@ body.in-room::after { content: ''; position: fixed; inset: 0; pointer-events: no
   .ctl-buttons button { width: 60px; min-height: 40px; padding: 2px; justify-content: center; font-size: .74rem; line-height: 1.15; }
 }
 @media (max-width: 700px) and (orientation: portrait) {
-  .call-grid.upright { display: flex; }
   .hud > .toolbar, .hud > .seats { width: 100%; }
   /* duas linhas: som, vídeo e ajuda em cima; mesa embaixo */
   .tool-group:nth-child(2) { order: 1; }

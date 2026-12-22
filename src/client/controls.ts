@@ -6,6 +6,8 @@ export type ControlOpts = {
   ballInHand: 'anywhere' | 'kitchen' | 'd' | null;
   cue: { x: number; y: number };
   cueValid: (p: { x: number; y: number }) => boolean;
+  // última bola do mata-mata: falta cantar a caçapa
+  mustCall: boolean;
 };
 
 export function createControls(
@@ -16,6 +18,7 @@ export function createControls(
     onAim(aim: { angle: number; power: number; spinX: number; spinY: number; item: Item | null }): void;
     onShoot(shot: Shot, cue: { x: number; y: number } | undefined, forced: boolean): void;
     onMoveCue(pos: { x: number; y: number }, valid: boolean): void;
+    onCall(): void;
   },
 ) {
   let opts: ControlOpts | null = null;
@@ -77,6 +80,13 @@ export function createControls(
   let dragCue = false;
   canvas.addEventListener('pointerdown', (e) => {
     if (!opts) return;
+    // tocar numa caçapa canta, sem mexer na mira (pedido do Fernando, 22/12/2026)
+    const pocket = opts.mustCall && !placing ? scene.pickPocket(e.clientX, e.clientY) : null;
+    if (pocket !== null) {
+      setCall(pocket);
+      cb.onCall();
+      return;
+    }
     canvas.setPointerCapture(e.pointerId);
     dragX = e.clientX;
     // com bola na mão, agarrar a branca (ou perto dela) já arrasta, sem o botão Mover branca
@@ -98,6 +108,13 @@ export function createControls(
     dragX = null;
     dragCue = false;
   });
+
+  // tocar de novo na mesma desiste
+  function setCall(p: number) {
+    if (!opts) return;
+    call = call === p ? null : p;
+    scene.setCalledPocket(call, opts.mustCall);
+  }
 
   function pointerAt(e: PointerEvent) {
     const p = scene.pickTable(e.clientX, e.clientY);
@@ -262,7 +279,7 @@ export function createControls(
       opts = next;
       item = null;
       call = null;
-      scene.setCalledPocket(null);
+      scene.setCalledPocket(null, !!next?.mustCall);
       placing = false;
       placed = null;
       root.classList.toggle('off', !next);
@@ -301,11 +318,7 @@ export function createControls(
     get item() {
       return item;
     },
-    setCall(p: number) {
-      if (!opts) return;
-      call = call === p ? null : p;
-      scene.setCalledPocket(call);
-    },
+    setCall,
     get call() {
       return call;
     },

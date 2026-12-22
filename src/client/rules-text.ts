@@ -55,7 +55,7 @@ export const RULES: Record<Mode, { tagline: string; items: string[] }> = {
       'A mesa começa aberta: a primeira bola encaçapada sem falta define a cor de cada lado.',
       'Encaçapou uma sua, joga de novo; errou, passa a vez.',
       'Falta: branca na caçapa, bater primeiro na bola do outro ou não acertar nada. O adversário tira uma bola dele da mesa (sai a mais longe das caçapas). A última bola nunca sai por falta: se ele só tem ela, ou a mesa ainda está aberta, ele joga com a branca na mão. Branca na caçapa também dá a branca na mão.',
-      'A última bola tem que ser cantada: escolha a caçapa antes de tacar. Se cair em outra caçapa, junto com outra sua, ou com falta, ela volta para a mesa e passa a vez.',
+      'A última bola tem que ser cantada: toque na caçapa antes de tacar. Se cair em outra caçapa, junto com outra sua, ou com falta, ela volta para a mesa e passa a vez.',
       'Vence quem encaçapar a sua última bola na caçapa cantada.',
     ],
   },
