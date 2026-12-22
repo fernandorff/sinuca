@@ -52,7 +52,7 @@ export function winnersOf(g: GameState): number[] | null {
 
 // quem dá a saída na revanche: na bola 8, o time que perdeu; nos outros, o próximo assento
 export function nextBreaker(g: GameState): number {
-  if ((g.mode === 'eightball' || g.mode === 'matamata') && g.winner !== null) return 1 - g.winner;
+  if ((g.mode === 'eightball' || g.mode === 'matamata') && g.winner !== null) return (1 - g.winner) % g.seats; // sozinho não há outro time: ele mesmo sai
   return (g.turn + 1) % g.seats;
 }
 

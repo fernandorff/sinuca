@@ -171,6 +171,25 @@ test('rematch after over', () => {
   expect(s.game!.turn).toBe(1);
 });
 
+test('rematch alone: the winner breaks again, on every mode that has a winner', () => {
+  for (const mode of ['eightball', 'matamata', 'sinuca', 'snooker'] as const) {
+    let s = run(roomOf(mode, 'a'), 'a', { t: 'start' }).state!;
+    const won = mode === 'eightball' || mode === 'matamata' ? { winner: 0 } : { winners: [0] };
+    s = { ...s, phase: 'over', game: { ...s.game!, ...won } as RoomState['game'] };
+    s = run(s, 'a', { t: 'rematch' }).state!;
+    expect(s.game!.turn, mode).toBe(0);
+    expect(errorsTo(run(s, 'a', { t: 'shot', shotNo: s.shotNo, shot: SHOT }).out, 'a'), mode).toEqual([]);
+  }
+});
+
+test('rematch with the breaker voted out: the break goes to who is still seated', () => {
+  let s = started('a', 'b');
+  s = run(s, 'a', { t: 'kick', seat: 1 }).state!;
+  s = { ...s, phase: 'over', game: { ...s.game!, winner: 0 } as RoomState['game'] };
+  s = run(s, 'a', { t: 'rematch' }).state!;
+  expect(s.game!.turn).toBe(0);
+});
+
 test('hello during rolling resends the shot to that player', () => {
   const { state } = breakShot(started('a', 'b'), 'a', 0);
   const r = run(state, 'b', { t: 'hello', playerId: pid('b'), name: 'b' }, 3000);
@@ -424,6 +443,15 @@ test('kicked player keeps watching, asks to come back and gets the old seat and 
   expect(s.seats[2]?.name).toBe('c');
   expect((s.game as { scores: number[] }).scores).toEqual([1, 2, 3]);
   expect(s.kicked).toEqual([]);
+});
+
+test('the player voted out of the first seat can ask to come back too', () => {
+  let s = started('a', 'b');
+  s = run(s, 'b', { t: 'kick', seat: 0 }).state!;
+  const r = run(s, 'a', { t: 'join' });
+  expect(errorsTo(r.out, 'a')).toEqual([]);
+  s = run(r.state!, 'b', { t: 'admit', id: 1 }).state!;
+  expect(s.seats[0]?.name).toBe('a');
 });
 
 test('join: bola 8 only into an empty seat; in the waiting room you just sit; kicked cannot sit', () => {

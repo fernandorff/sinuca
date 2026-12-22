@@ -242,7 +242,8 @@ export function reduce(s: RoomState | null, input: Input, now: number): { state:
 
     case 'rematch': {
       if (s.phase !== 'over' || !s.game) return fail(s, playerId, 'bad_msg');
-      return changed(withLog({ ...s, phase: 'aiming', game: newGameFor(s.mode, s.game.seats, nextBreaker(s.game)), shotNo: s.shotNo + 1, pending: null, turnStartedAt: now }, 'Revanche'));
+      // o lugar da saída pode ter ficado vazio (expulso por votação)
+      return changed(skipEmpty(withLog({ ...s, phase: 'aiming', game: newGameFor(s.mode, s.game.seats, nextBreaker(s.game)), shotNo: s.shotNo + 1, pending: null, turnStartedAt: now }, 'Revanche')));
     }
 
     // nova partida (pedido do Fernando, 17/10/2026): qualquer um sentado volta a mesa para a espera; o placar zera,
@@ -296,7 +297,7 @@ export function reduce(s: RoomState | null, input: Input, now: number): { state:
     case 'join': {
       const me = s.spectators.find((x) => x.playerId === playerId);
       const kicked = !!s.kicked?.includes(playerId);
-      if (!me || (s.phase === 'waiting' && !kicked) || !freeSeat(s)) return fail(s, playerId, 'bad_msg');
+      if (!me || (s.phase === 'waiting' && !kicked) || freeSeat(s) === null) return fail(s, playerId, 'bad_msg');
       if ((s.joins ?? []).some((j) => j.playerId === playerId)) return { state: s, out: [] };
       const id = (s.nextJoinId ?? 0) + 1;
       return changed(withLog({ ...s, nextJoinId: id, joins: [...(s.joins ?? []), { id, playerId, name: me.name, voters: [] }] }, `${me.name} pediu para ${kicked ? 'voltar' : 'entrar'}`));

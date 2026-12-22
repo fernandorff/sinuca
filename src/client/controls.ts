@@ -143,7 +143,8 @@ export function createControls(
   window.addEventListener(
     'wheel',
     (e) => {
-      if (!opts || e.deltaY === 0) return;
+      // em cima de um menu ou da lista de jogadas a rodinha rola o texto
+      if (!opts || e.deltaY === 0 || (e.target as HTMLElement | null)?.closest('.overlay, .log')) return;
       e.preventDefault();
       setPower(power + (e.deltaY > 0 ? 0.03 : -0.03));
     },
