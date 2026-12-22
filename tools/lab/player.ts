@@ -6,8 +6,9 @@ export const STEP = 1 / 60; // one place of the balls in the game
 // a window that comes back from the background goes on from where it was, instead of jumping
 export const MAX_GAP_MS = 250;
 
-export function createPlayer(duration: number) {
-  let t = -BEFORE;
+// from: where a shot starts. loop: it plays over and over; without it, it rests on the end
+export function createPlayer(duration: number, from = -BEFORE, loop = true) {
+  let t = from;
   let running = true;
   let paused = false;
   let speed = 1;
@@ -19,21 +20,28 @@ export function createPlayer(duration: number) {
       const ms = Math.min(realMs, MAX_GAP_MS) * speed;
       t += ms / 1000;
       if (t <= duration + AFTER) return { ms, over: false };
-      t = -BEFORE;
+      if (!loop) {
+        t = duration;
+        paused = true;
+        return { ms, over: false };
+      }
+      t = from;
       return { ms, over: true };
     },
     play() {
-      if (!running) t = -BEFORE;
+      if (!running) t = from;
       running = true;
       paused = false;
     },
     stop() {
       running = false;
       paused = false;
-      t = -BEFORE;
+      t = from;
     },
     toggle() {
       if (running) paused = !paused;
+      // go on from the end is to see it again
+      if (!loop && !paused && t >= duration) t = from;
     },
     // a step or a jump always leaves it paused, on the moment asked. A step stays between the hit of the cue and the last ball:
     // before and after nothing moves, and the button would look broken

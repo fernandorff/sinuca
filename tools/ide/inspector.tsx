@@ -27,9 +27,10 @@ const Row = ({ name, value, unit, was }: { name: string; value: string; unit?: s
   </div>
 );
 
+const percent = (x: number) => `${Math.round(x * 100)}%`;
 function spinOf({ spinX, spinY }: LabShot['shot']): string {
-  const up = spinY > 0 ? `seguida ${number(spinY * 100)}%` : spinY < 0 ? `puxada ${number(-spinY * 100)}%` : '';
-  const side = spinX ? `efeito à ${spinX > 0 ? 'direita' : 'esquerda'} ${number(Math.abs(spinX) * 100)}%` : '';
+  const up = spinY > 0 ? `seguida ${percent(spinY)}` : spinY < 0 ? `puxada ${percent(-spinY)}` : '';
+  const side = spinX ? `efeito à ${spinX > 0 ? 'direita' : 'esquerda'} ${percent(Math.abs(spinX))}` : '';
   return [up, side].filter(Boolean).join(' e ') || 'sem efeito';
 }
 
@@ -58,9 +59,10 @@ function Beside({ shot, played, was }: { shot: LabShot; played: Played; was: Pla
   );
 }
 
-type Props = { shot: LabShot; played: Played; was: Played | null; answer: DataAnswer; changes: Change[] };
+// aiming: in "Eu jogo", before the shot: there is no result yet
+type Props = { shot: LabShot; played: Played; was: Played | null; play: boolean; aiming: boolean; answer: DataAnswer; changes: Change[] };
 
-export function Inspector({ shot, played, was, answer, changes }: Props) {
+export function Inspector({ shot, played, was, play, aiming, answer, changes }: Props) {
   const [tab, setTab] = useState<'numbers' | 'history'>('numbers');
   const { power, item } = shot.shot;
   const falls = new Map<string, number>(); // two reds in the same pocket are one line
@@ -72,8 +74,8 @@ export function Inspector({ shot, played, was, answer, changes }: Props) {
   return (
     <aside id="inspector" tabIndex={-1} aria-label="Números da tacada" className="min-h-0 overflow-y-auto border-l border-line bg-panel outline-none">
       <div className="px-3.5 pt-3.5 pb-3">
-        <h2 className="text-[15px] font-semibold">{shot.name}</h2>
-        <p className="text-xs text-muted">{[table, `força ${number(power * 100)}%`, spinOf(shot.shot), item && ITEM_NAME[item].toLowerCase()].filter(Boolean).join(' · ')}</p>
+        <h2 className="text-[15px] font-semibold">{play ? 'Sua tacada' : shot.name}</h2>
+        <p className="text-xs text-muted">{[table, !aiming && `força ${percent(power)}`, !aiming && spinOf(shot.shot), item && ITEM_NAME[item].toLowerCase()].filter(Boolean).join(' · ')}</p>
       </div>
       <div role="tablist" className="grid h-9 grid-cols-2 border-t border-line">
         {([['numbers', 'Números'], ['history', 'Histórico']] as const).map(([id, name]) => (
@@ -92,16 +94,16 @@ export function Inspector({ shot, played, was, answer, changes }: Props) {
           {changes.length > 3 && <p className="pt-1 text-xs text-muted">e mais {changes.length - 3}, no Histórico</p>}
         </section>
       )}
-      <Group title="Resultado desta tacada">
+      {!aiming && <Group title="Resultado desta tacada">
         {was ? <Beside shot={shot} played={played} was={was} /> : <>
         {[...falls].map(([text, times]) => <p key={text} className="flex min-h-7 items-center">{text}{times > 1 && `, ${times} vezes`}</p>)}
         {!played.potted.length && <p className="flex min-h-7 items-center text-muted">Nenhuma bola cai</p>}
         <Row name="Duração" value={number(played.duration, 2)} unit="s" />
         </>}
-      </Group>
+      </Group>}
       {numbersOf(answer.now, answer.published, shot.mode, item).map((g) => <Group key={g.name} title={g.name}>{g.rows.map((r) => <Row key={r.name} {...r} />)}</Group>)}
       </>}
-      <p className="sticky bottom-0 border-t border-line bg-panel px-3.5 py-2.5 text-xs text-muted">Para mudar um número, peça a um agente.</p>
+      <p className="sticky -bottom-px border-t border-line bg-panel px-3.5 py-2.5 text-xs text-muted">Para mudar um número, peça a um agente.</p>
     </aside>
   );
 }

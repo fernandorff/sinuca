@@ -4,9 +4,10 @@ import { useEffect, useRef } from 'react';
 import type { Difference, ShotGroup } from '../lab/compare.ts';
 import type { LabShot } from '../lab/shots.ts';
 
-type Props = { shot: LabShot; groups: ShotGroup[]; marks: Map<string, Difference> | null; onPick: (id: string) => void };
+// play: in "Eu jogo" the chosen one is only where his table began
+type Props = { shot: LabShot; play: boolean; groups: ShotGroup[]; marks: Map<string, Difference> | null; onPick: (id: string) => void };
 
-export function ShotList({ shot, groups, marks, onPick }: Props) {
+export function ShotList({ shot, play, groups, marks, onPick }: Props) {
   const chosen = useRef<HTMLButtonElement>(null);
   // braces: new versions of Chrome return a promise here, which React would take for the clean-up
   useEffect(() => { chosen.current?.scrollIntoView({ block: 'nearest' }); }, [shot.id]);
@@ -22,7 +23,7 @@ export function ShotList({ shot, groups, marks, onPick }: Props) {
             const mark = marks?.get(s.id);
             return (
               <button key={s.id} type="button" ref={s.id === shot.id ? chosen : undefined} aria-current={s.id === shot.id} onClick={() => onPick(s.id)}
-                className={clsx('flex w-full scroll-my-10 px-3.5 text-left', g.changed ? 'flex-col py-1.5' : 'h-8 items-center gap-2', s.id === shot.id ? 'bg-edit-bg text-text' : g.changed ? 'hover:bg-hover' : 'text-muted hover:bg-hover hover:text-text')}>
+                className={clsx('flex w-full scroll-my-10 px-3.5 text-left', g.changed ? 'flex-col py-1.5' : 'h-8 items-center gap-2', s.id === shot.id ? (play ? 'text-text inset-ring inset-ring-line' : 'bg-edit-bg text-text') : g.changed ? 'hover:bg-hover' : 'text-muted hover:bg-hover hover:text-text')}>
                 <span className={clsx(!g.changed && 'min-w-0 flex-1 truncate')}>{s.name}</span>
                 {mark?.result ? <span className={clsx('shrink-0 text-xs', s.id === shot.id ? 'text-text' : 'text-edit')}>{mark.result}</span> : mark?.same && <span className="shrink-0 text-xs text-muted">igual</span>}
               </button>

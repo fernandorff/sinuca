@@ -5,6 +5,9 @@ import history from '../src/shared/data/history.json' with { type: 'json' };
 import modesToday from '../src/shared/data/modes.json' with { type: 'json' };
 import physicsToday from '../src/shared/data/physics.json' with { type: 'json' };
 import tablesToday from '../src/shared/data/tables.json' with { type: 'json' };
+import { cueOk } from '../src/shared/room.ts';
+import type { GameState } from '../src/shared/rules/index.ts';
+import type { BallPos } from '../src/shared/table.ts';
 import { onKey } from '../tools/ide/ide-keys.ts';
 import { changeRow, errorText, numbersOf } from '../tools/ide/numbers.ts';
 import { besideOf, compareAll, differenceOf, groupsOf, verdictBeside, whiteApart } from '../tools/lab/compare.ts';
@@ -12,6 +15,7 @@ import { changesOf, parseFile, parseHistory, type Data } from '../tools/lab/data
 import { pathOf, placesAt, playShot as play, traced, verdict } from '../tools/lab/play.ts';
 import { AFTER, BEFORE, STEP, createPlayer } from '../tools/lab/player.ts';
 import { labShots, type LabShot } from '../tools/lab/shots.ts';
+import { afterShot } from '../tools/lab/table.ts';
 // os números de 22/12/2026, parados aqui: o ajuste de um número do jogo não pode quebrar o teste da ferramenta que ajusta
 import fixed from './fixtures/lab-numbers.json' with { type: 'json' };
 
@@ -124,6 +128,33 @@ describe('o tempo do laboratório', () => {
     expect(p.tick(16).over).toBe(true);
     expect(p.t).toBe(-BEFORE);
   });
+
+  it('em "Eu jogo" descansa no fim, e continuar é ver de novo', () => {
+    const p = createPlayer(5, -0.2, false);
+    p.seek(5);
+    p.toggle();
+    for (let i = 0; i < 100; i++) p.tick(16);
+    p.seek(4.9);
+    p.toggle();
+    for (let i = 0; i < 200; i++) p.tick(16);
+    expect([p.t, p.running, p.paused]).toEqual([5, true, true]);
+    p.toggle();
+    expect([p.t, p.paused]).toEqual([-0.2, false]);
+  });
+});
+
+it('"Seguir daqui": quem caiu fica fora, e a branca que caiu volta para um lugar livre', () => {
+  const { table } = playShot(shotOf('stun'));
+  const next = (balls: BallPos[], home: { x: number; y: number }) =>
+    afterShot(balls, table, home, (p) => cueOk({ mode: 'eightball', ballInHand: 'anywhere', balls } as GameState, p));
+  const cue = { id: 0, x: 0, y: 0, pocketed: true };
+  const one = { id: 1, x: 0.8, y: 0.635, pocketed: false };
+  const two = { id: 2, x: 2.5, y: 0, pocketed: true };
+  expect(next([cue, one, two], { x: 0.5, y: 0.5 })).toEqual([{ id: 0, x: 0.5, y: 0.5, pocketed: false }, one]);
+  const [white] = next([cue, one, two], one);
+  expect(cueOk({ mode: 'eightball', ballInHand: 'anywhere', balls: [one] } as GameState, white)).toBe(true);
+  const stays = { ...cue, x: 1, y: 1, pocketed: false };
+  expect(next([stays, one], { x: 0.5, y: 0.5 })).toEqual([stays, one]);
 });
 
 it('todo número da física, das mesas e dos poderes aparece na tela, com nome', () => {
@@ -140,6 +171,8 @@ describe('um número mudou', () => {
     expect([now.potted, old.potted]).toEqual([[{ ball: 3, pocket: 5 }], []]);
     expect(verdictBeside(shotOf('one-rail'), now, old)).toEqual(['A bola 3 agora cai no meio, embaixo.', 'No jogo publicado, não cai.']);
     expect(whiteApart(now, old)).toBeCloseTo(0.29, 2);
+    // sem mudança no que cai, diz quanto as duas bolas se afastaram
+    expect(verdictBeside(shotOf('follow'), playShot(shotOf('follow'), LIVELY), playShot(shotOf('follow')))[1]).toMatch(/^A branca para a [\d,]+ cm do ponto publicado, e a bola 1, a [\d,]+ cm\.$/);
     expect(besideOf(now, old).slice(0, 3)).toEqual(['igual', 'igual', 'igual']);
     expect(besideOf(now, old)[3]).toMatch(/cm ao lado/);
     expect(besideOf(now, old)[now.moments.findIndex((m) => m.kind === 'pocket')]).toBe('não cai');
@@ -230,5 +263,8 @@ it('tecla presa age uma vez; as setas continuam', () => {
   const preventDefault = vi.fn();
   const press = (key: string, repeat: boolean) => onKey({ key, repeat, target: null, preventDefault } as unknown as KeyboardEvent, a);
   for (const key of [' ', 'ArrowRight', 'ArrowDown']) for (const repeat of [false, true, true]) press(key, repeat);
+  expect([a.pause, a.step, a.move, preventDefault].map((f) => f.mock.calls.length)).toEqual([1, 3, 3, 9]);
+  // mirando, estas teclas são do jogo
+  for (const key of [' ', 'ArrowRight', 'ArrowDown']) onKey({ key, repeat: false, target: null, preventDefault } as unknown as KeyboardEvent, a, true);
   expect([a.pause, a.step, a.move, preventDefault].map((f) => f.mock.calls.length)).toEqual([1, 3, 3, 9]);
 });

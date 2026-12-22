@@ -78,13 +78,14 @@ export function besideOf(now: Played, published: Played): string[] {
 }
 
 // how far the cue ball stops from where it stops in the published game; null when it falls in one of the two
-export function whiteApart(now: Played, published: Played): number | null {
-  const [a, b] = [now, published].map((p) => endOf(p).find((x) => x.id === 0)!);
+export const whiteApart = (now: Played, published: Played) => apart(now, published, 0);
+function apart(now: Played, published: Played, ball: number): number | null {
+  const [a, b] = [now, published].map((p) => endOf(p).find((x) => x.id === ball)!);
   return a.pocketed || b.pocketed ? null : Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 // "A bola 3 agora cai no meio, embaixo." and "No jogo publicado, não cai."
-export function verdictBeside({ mode }: LabShot, now: Played, published: Played): [string, string] {
+export function verdictBeside({ mode, balls }: LabShot, now: Played, published: Played): [string, string] {
   const { after, before, falls, stays, moved } = fallsOf(now, published);
   const name = (id: number) => withArticle(ballName(mode, id));
   const where = (p: Played, id: number) => pocketName(pocketOf(p, id)!);
@@ -94,7 +95,10 @@ export function verdictBeside({ mode }: LabShot, now: Played, published: Played)
   if (falls.length || stays.length) return [`Agora ${after.length === 1 ? 'cai 1 bola' : after.length ? `caem ${after.length} bolas` : 'nenhuma bola cai'}.`, `No jogo publicado, ${before.length === 1 ? 'cai 1' : before.length ? `caem ${before.length}` : 'nenhuma'}.`];
   if (moved.length === 1) return [`${name(moved[0])} agora cai ${where(now, moved[0])}.`, `No jogo publicado, cai ${where(published, moved[0])}.`];
   if (moved.length) return ['Caem as mesmas bolas, em outras caçapas.', ''];
-  const d = whiteApart(now, published);
-  return [after.length > 1 ? 'Caem as mesmas bolas.' : after.length ? 'Cai a mesma bola.' : 'Continua sem cair bola.', d === null || d <= NEAR ? '' : `A branca para a ${cm(d)} do ponto publicado.`];
+  // how far they stop: the cue ball and, on a table with few, the other one that went the farthest
+  const far = (id: number) => apart(now, published, id) ?? 0;
+  const other = balls.length > 4 ? undefined : balls.map((b) => b.id).filter((id) => id && far(id) > NEAR).sort((a, b) => far(b) - far(a))[0];
+  const stops = [...(far(0) > NEAR ? [0] : []), ...(other === undefined ? [] : [other])].map((id, i) => (i ? `e ${name(id).toLowerCase()}, a ${cm(far(id))}` : `${name(id)} para a ${cm(far(id))} do ponto publicado`));
+  return [after.length > 1 ? 'Caem as mesmas bolas.' : after.length ? 'Cai a mesma bola.' : 'Continua sem cair bola.', stops.length ? `${stops.join(', ')}.` : ''];
 }
 export { cm };

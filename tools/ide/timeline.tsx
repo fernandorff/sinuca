@@ -1,7 +1,7 @@
 // Under the table: the result in one sentence, the shot from start to end with a mark for each moment, and the moments in words,
 // each one beside what it is in the published game.
 import { clsx } from 'clsx';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { besideOf, verdictBeside } from '../lab/compare.ts';
 import type { Change } from '../lab/data.ts';
 import { verdict, type Moment, type Played } from '../lab/play.ts';
@@ -20,10 +20,10 @@ const MARK: Record<Moment['kind'], string> = {
 };
 const MARK_NAME: Record<Moment['kind'], string> = { hit: 'Batida', cushion: 'Tabela', pocket: 'Caçapa' };
 
-// was: the same shot in the published game, null while the numbers are the same
-type Props = { shot: LabShot; played: Played; was: Played | null; changes: Change[]; t: number; send: (m: LabCommand) => void };
+// was: the same shot in the published game, null while the numbers are the same. children: the buttons of "Eu jogo"
+type Props = { shot: LabShot; played: Played; was: Played | null; changes: Change[]; t: number; send: (m: LabCommand) => void; children?: ReactNode };
 
-export function Timeline({ shot, played, was, changes, t, send }: Props) {
+export function Timeline({ shot, played, was, changes, t, send, children }: Props) {
   const { duration, moments } = played;
   const now = Math.min(duration, Math.max(0, t));
   // the last moment already seen; a hair of slack, because a click asks for the moment itself
@@ -40,7 +40,7 @@ export function Timeline({ shot, played, was, changes, t, send }: Props) {
     else {
       const { offsetTop: top, offsetHeight: height } = row.current;
       const { scrollTop, clientHeight } = box.current;
-      if (top - height < scrollTop || top + height * 2 > scrollTop + clientHeight) box.current.scrollTop = top - clientHeight / 2;
+      if (top - height < scrollTop || top + height * 2 > scrollTop + clientHeight) box.current.scrollTop = Math.round((top - clientHeight / 2) / height) * height; // whole lines
     }
   }, [at, shot]);
   const percent = (x: number) => `${(x / duration) * 100}%`;
@@ -48,7 +48,7 @@ export function Timeline({ shot, played, was, changes, t, send }: Props) {
     <section aria-label="A tacada no tempo" className="flex min-h-0 flex-col border-t border-line bg-panel">
       <p className="flex h-[50px] shrink-0 items-center border-b border-line px-3.5 text-[19px] font-semibold">
         <span className="min-w-0 flex-1 truncate">{now1} {before && <span className="ml-2 font-normal text-muted">{before}</span>}</span>
-        {changes.length > 0 && <span className="shrink-0 pl-4 max-[1600px]:hidden text-sm font-normal text-muted"><Arrow row={changeRow(changes[0])} />{changes.length > 1 && ` e mais ${changes.length - 1}`}</span>}
+        {children ?? (changes.length > 0 && <span className="shrink-0 pl-4 max-[1600px]:hidden text-sm font-normal text-muted"><Arrow row={changeRow(changes[0])} />{changes.length > 1 && ` e mais ${changes.length - 1}`}</span>)}
       </p>
       <div className="flex h-11 shrink-0 items-center gap-3.5 border-b border-line px-3.5 font-mono text-[13px] text-muted tabular-nums">
         <span className="w-14 text-right font-medium text-text">{seconds(now)}</span>

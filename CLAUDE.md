@@ -21,7 +21,7 @@ src/worker/   Cloudflare Worker + Durable Objects: room-do.ts (uma mesa por obje
 src/client/   navegador: main.ts (laço e rede), scene.ts (Three.js), controls.ts (mira, força, efeito), ui.ts (telas e HUD),
               look.ts (cor das bolas), music.ts e sound.ts (Web Audio), youtube.ts, rules-text.ts (menu Regras)
 scripts/      smoke.mjs (teste rápido contra uma mesa de verdade), scenarios.mjs (cenários de várias pessoas)
-tools/        IDE do jogo, só no computador de quem desenvolve: lab/ (as 19 tacadas de teste na mesa do jogo), ide/ (a tela em React)
+tools/        IDE do jogo, só no computador de quem desenvolve: lab/ (na mesa do jogo, as 19 tacadas de teste e "Eu jogo", em que o dono mira e taca com os controles do jogo), ide/ (a tela em React)
               e agents/ (as ferramentas dos agentes: server.ts é o servidor MCP do .mcp.json, lab.ts faz o trabalho).
               Fora do jogo publicado: nada em src/ importa daqui (tests/lab.test.ts)
 tests/        Vitest (física, regras, mesa, protocolo, log, laboratório)
@@ -36,7 +36,7 @@ npx vite build && npx wrangler dev   # servidor + cliente em http://localhost:87
 npx tsc --noEmit -p .                # tipos do cliente e do compartilhado
 npx tsc --noEmit -p src/worker       # tipos do servidor
 npx tsc --noEmit -p tools            # tipos da IDE
-npm run ide                          # IDE em http://127.0.0.1:5192/tools/ide/ (?shot=one-rail abre numa tacada)
+npm run ide                          # IDE em http://127.0.0.1:5192/tools/ide/ (?shot=one-rail abre numa tacada; &mode=play abre em "Eu jogo")
                                      # mudou um número no arquivo, a tela mostra sozinha ao lado do publicado (origin/main)
 npx vitest run                       # testes
 npx vite build                       # build do cliente (dist/)

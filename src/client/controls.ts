@@ -20,12 +20,11 @@ export function createControls(
     onMoveCue(pos: { x: number; y: number }, valid: boolean): void;
     onCall(): void;
   },
+  // de onde a mira começa (a IDE do jogo abre já na tacada de teste)
+  start = { angle: 0, power: 0.5, spinX: 0, spinY: 0 },
 ) {
   let opts: ControlOpts | null = null;
-  let angle = 0;
-  let power = 0.5;
-  let spinX = 0;
-  let spinY = 0;
+  let { angle, power, spinX, spinY } = start;
   let camMode: 'top' | 'aim' = 'top';
   let placing = false;
   let placed: { x: number; y: number } | null = null;
