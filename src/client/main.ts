@@ -167,7 +167,7 @@ function startRoom(id: string, name: string) {
     }
     const left = Math.ceil((r.turnStartedAt + limit * 1000 - (Date.now() + clockSkew)) / 1000);
     clock.hidden = false;
-    clock.textContent = `${r.seats[g.turn]?.name ?? 'Vez'}: ${Math.max(0, left)} s`;
+    clock.replaceChildren(el('span', { class: 'wide' }, `${r.seats[g.turn]?.name ?? 'Vez'}: `), `${Math.max(0, left)} s`);
     clock.classList.toggle('low', left <= 5);
     const c = view?.controls;
     if (left <= 0 && c?.active && firedFor !== r.turnStartedAt) {
@@ -271,6 +271,7 @@ function startRoom(id: string, name: string) {
       videoPlaying = on;
       music.play(on ? 'off' : musicId);
     }
+    hud.classList.toggle('rolling', animating);
     renderHud(hud, room, you, online, status, muted, animating && skippable, musicId, musicVol, act);
   }
 

@@ -121,6 +121,9 @@ export function toast(msg: string) {
   toastTimer = setTimeout(() => t!.classList.remove('show'), 3500);
 }
 
+// no celular a barra usa só o essencial de cada botão; o resto do texto aparece nas telas maiores
+const wide = (text: string) => el('span', { class: 'wide' }, text);
+
 const GROUP = { solids: 'lisas', stripes: 'listradas' };
 const MATA_COLOR = { red: 'vermelhas', yellow: 'amarelas' };
 const ITEM_ICON: Record<Item, string> = { giant: '⭕', bomb: '💥', ice: '🧊', double: '✨' };
@@ -199,16 +202,19 @@ export function renderHud(
     const mine = g.stock[you.seat] ?? [];
     const myTurn = room.phase === 'aiming' && !room.rolling && g.turn === you.seat;
     const armed = act.armed();
+    const count = (i: Item) => mine.filter((x) => x === i).length;
     return el(
       'div',
       { class: 'status powers' },
-      'Seus poderes:',
+      mine.length ? wide('Seus poderes:') : 'Seus poderes:',
       ...(mine.length
         ? ITEMS.filter((i) => mine.includes(i)).map((i) =>
             el(
               'button',
               { type: 'button', class: armed === i ? 'on' : '', disabled: !myTurn, 'aria-pressed': String(armed === i), title: ITEM_HELP[i], onclick: () => act.arm(i) },
-              `${ITEM_ICON[i]} ${ITEM_NAME[i]} ×${mine.filter((x) => x === i).length}`,
+              // no celular só a palavra que diz qual é: gigante, explosiva, gelo, dobro
+              ITEM_ICON[i],
+              el('span', {}, wide(ITEM_NAME[i].replace(/\S+$/, '')), ITEM_NAME[i].match(/\S+$/)![0], count(i) > 1 ? ` ×${count(i)}` : wide(' ×1')),
             ),
           )
         : [el('span', { class: 'muted' }, 'encaçape uma cor para ganhar')]),
@@ -224,8 +230,10 @@ export function renderHud(
     return el(
       'div',
       { class: 'status call-row' },
-      el('span', {}, 'Última bola: cante a caçapa'),
+      wide('Última bola: cante a caçapa'),
+      // com a tela em pé a mesa aparece girada (câmera em scene.ts): o CSS mostra as setas do lado certo
       el('div', { class: 'call-grid' }, btn(0, '↖'), btn(4, '↑'), btn(1, '↗'), btn(3, '↙'), btn(5, '↓'), btn(2, '↘')),
+      el('div', { class: 'call-grid upright' }, btn(3, '↖'), btn(0, '↗'), btn(5, '←'), btn(4, '→'), btn(2, '↙'), btn(1, '↘')),
     );
   };
   // bloco da barra: título pequeno e os comandos lado a lado
@@ -276,7 +284,7 @@ export function renderHud(
     if (!s) {
       // na partida, lugar vazio (de quem foi expulso) não aparece; na espera, é onde alguém senta
       if (!waiting) return null;
-      return el('li', { class: `seat empty${team}` }, you.seat !== i ? el('button', { type: 'button', onclick: () => act.sit(i) }, 'Sentar aqui') : 'livre');
+      return el('li', { class: `seat empty${team}` }, you.seat !== i ? el('button', { type: 'button', onclick: () => act.sit(i) }, 'Sentar', wide(' aqui')) : 'livre');
     }
     return el(
       'li',
@@ -294,13 +302,15 @@ export function renderHud(
   const winners = g ? winnersOf(g) : null;
   const winnerNames = (winners ?? []).map((i) => room.seats[i]?.name).filter(Boolean).join(' e ');
   const rule = g && room.phase === 'aiming' ? targetText(g) : '';
+  // "Sua vez." e, separado, como jogar (texto de main.ts): no celular o como jogar dá lugar à regra da vez
+  const [now, how] = status.split(/ (?=Mire, )/);
 
   root.replaceChildren(...[
     el(
       'div',
       { class: 'hud-top' },
       el('button', { type: 'button', class: 'link', onclick: act.lobby, 'aria-label': 'Voltar ao lobby' }, '‹ Lobby'),
-      el('button', { type: 'button', class: 'code', onclick: act.copy, title: 'Copiar link da mesa' }, `${room.id} · copiar link`),
+      el('button', { type: 'button', class: 'code', onclick: act.copy, title: 'Copiar link da mesa' }, `${room.id} · copiar`, wide(' link')),
       el('span', { class: `dot ${online ? 'on' : 'off'}`, title: online ? 'conectado' : 'reconectando…' }),
     ),
     // todas as opções à vista, em 3 blocos por assunto (pedido do Fernando, 17/10/2026)
@@ -309,12 +319,12 @@ export function renderHud(
       { class: 'toolbar' },
       group(
         'Som e vídeo',
-        el('button', { type: 'button', 'aria-pressed': String(!muted), onclick: act.mute, title: 'Sons do jogo (tacada, bolas, caçapa)' }, muted ? '🔇 Sons' : '🔊 Sons'),
+        el('button', { type: 'button', 'aria-pressed': String(!muted), onclick: act.mute, 'aria-label': 'Sons', title: 'Sons do jogo (tacada, bolas, caçapa)' }, muted ? '🔇' : '🔊', wide(' Sons')),
         el('select', { 'aria-label': 'Música de fundo', onchange: (e: Event) => act.music((e.target as HTMLSelectElement).value as TrackId) }, ...TRACKS.map((t) => el('option', { value: t.id, selected: t.id === music }, t.label))),
         el('input', { type: 'range', min: '0', max: '100', value: String(Math.round(musicVol * 100)), 'aria-label': 'Volume da música e do vídeo (só no seu aparelho)', title: 'Volume da música e do vídeo (só no seu aparelho)', oninput: (e: Event) => act.musicVolume(Number((e.target as HTMLInputElement).value) / 100) }),
-        el('button', { type: 'button', onclick: act.video, title: 'Vídeo do YouTube que a mesa toda ouve; substitui o que estiver tocando' }, room.video ? '▶ Trocar vídeo' : '▶ Vídeo'),
-        room.video && el('button', { type: 'button', onclick: act.stopVideo, title: `Colocado por ${room.video.by}` }, 'Tirar vídeo'),
-        room.video && el('button', { type: 'button', onclick: act.toggleVideo }, act.videoMini() ? 'Mostrar vídeo' : 'Esconder vídeo'),
+        el('button', { type: 'button', onclick: act.video, title: 'Vídeo do YouTube que a mesa toda ouve; substitui o que estiver tocando' }, room.video ? '▶ Trocar' : wide('▶ '), room.video ? wide(' vídeo') : 'Vídeo'),
+        room.video && el('button', { type: 'button', onclick: act.stopVideo, title: `Colocado por ${room.video.by}` }, 'Tirar', wide(' vídeo')),
+        room.video && el('button', { type: 'button', onclick: act.toggleVideo }, act.videoMini() ? 'Mostrar' : 'Esconder', wide(' vídeo')),
       ),
       group(
         'Mesa',
@@ -337,7 +347,8 @@ export function renderHud(
               again();
             },
           },
-          logOpen ? 'Esconder jogadas' : 'Jogadas',
+          logOpen ? wide('Esconder jogadas') : 'Jogadas',
+          logOpen && el('span', { class: 'narrow' }, 'Jogadas'),
         ),
         !waiting && you.seat !== null && el('button', { type: 'button', onclick: act.reset, title: 'Volta para a espera: o placar zera e entra quem quiser' }, 'Nova partida'),
         others.length > 0 &&
@@ -359,7 +370,7 @@ export function renderHud(
     el('ul', { class: 'seats' }, ...seats),
     g && tray(room.mode, g),
     animating && el('button', { type: 'button', class: 'skip', onclick: act.skip }, 'Pular ⏭'),
-    el('div', { class: 'status' }, status),
+    el('div', { class: 'status main' }, now, how && el('span', { class: now.length > 30 ? 'how wide' : 'how' }, ' Mire, escolha a força e aperte Tacar', wide(' (ou Espaço)'), '.')),
     powersRow(),
     callRow(),
     // votação aberta aparece para todos, não só no menu (pedido do Fernando, 17/10/2026)

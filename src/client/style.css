@@ -159,5 +159,115 @@ body.in-room::after { content: ''; position: fixed; inset: 0; pointer-events: no
 /* mata-mata: botões para cantar a caçapa, no desenho da mesa */
 .status.call-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .call-grid { display: grid; grid-template-columns: repeat(3, 40px); gap: 4px; }
+/* tela em pé: 2 caçapas por linha */
+.call-grid.upright { display: none; grid-template-columns: repeat(2, 40px); }
+@media (orientation: portrait) { .call-grid { display: none; } .call-grid.upright { display: grid; } }
 .call-grid button { min-height: 32px; padding: 0; justify-content: center; font-size: 1.05rem; }
 .call-grid button.on { background: var(--wood); border-color: var(--chalk); color: #fff; }
+.narrow { display: none; }
+/* Celular: a mesa fica com a tela. As opções continuam todas à vista, em linhas finas; força, efeito e Tacar
+   vão para uma coluna à direita e nenhum aviso cobre a mesa. O mesmo corte está em scene.ts (placeCamera). */
+@media (max-width: 700px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  .wide, .tool-title { display: none; }
+  .narrow { display: inline; }
+  /* janela aberta (espera, fim, expulsar): os controles não servem e ficariam por cima dela */
+  body:has(.hud > .overlay, .hud > .center-actions) .controls { display: none; }
+  .tool-group button[aria-pressed="true"]:has(> .narrow) { background: var(--chalk); color: #0d1a29; }
+  .seat.empty { justify-content: center; }
+  .seat.empty button { min-height: 24px; padding: 0 8px; font-size: .76rem; }
+  .hud { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; padding-top: calc(4px + var(--safe-t)); padding-left: max(6px, var(--safe-l)); padding-right: max(6px, var(--safe-r)); }
+  .hud-top { gap: 4px; order: -2; }
+  .hud-top .link { padding: 6px 4px; }
+  .hud-top .code { min-height: 32px; padding: 4px 8px; font-size: .78rem; letter-spacing: .06em; }
+  .mode-name { order: -1; margin: 0; align-self: center; font-size: .66rem; line-height: 1.15; max-width: 100px; }
+  .toolbar { margin: 0; gap: 4px; max-width: 100%; }
+  .tool-group { padding: 3px; gap: 3px; flex-wrap: nowrap; }
+  .tool-group button, .tool-group select { min-height: 34px; padding: 2px 7px; font-size: .78rem; }
+  .seats, .status { margin: 0; max-width: 100%; }
+  /* sem a bolinha de conexão, que no mata-mata parecia a cor das bolas; quem caiu fica apagado */
+  .seat .dot { display: none; }
+  .seat:has(.dot.off) { opacity: .55; }
+  .seat small { font-size: .72rem; }
+  .seats { gap: 4px; }
+  .seat { min-height: 30px; padding: 2px 7px; gap: 5px; font-size: .8rem; }
+  .status { padding: 4px 8px; font-size: .84rem; }
+  .status.main { order: 1; }
+  .status.main:empty { display: block; visibility: hidden; }
+  .status.main:empty::before { content: '.'; }
+  .status.rule { order: 2; margin: 0; color: var(--fg); }
+  .status.powers, .status.call-row, .status.kick-alert, .status.join-box { order: 3; }
+  .hud:has(> .rule) .how { display: none; }
+  .center-actions, .skip, .badge { position: fixed; }
+  .log { position: fixed; z-index: 1; margin: 0; background: rgba(12, 9, 6, .94); }
+  .call-row button { min-height: 34px; padding: 2px 12px; }
+  .status.powers { gap: 4px; padding: 4px; }
+  .status.powers button { min-height: 34px; padding: 2px 6px; gap: 3px; font-size: .74rem; }
+  .status.powers > span { padding: 0 4px; }
+  /* coluna da direita, de baixo para cima: Tacar, força, efeito, câmera */
+  .controls { --bar: clamp(100px, 100dvh - 468px, 30dvh); }
+  .ctl-shoot { top: auto; right: max(6px, var(--safe-r)); bottom: calc(10px + var(--safe-b)); width: 60px; gap: 16px; }
+  .ctl-power { flex: none; width: 52px; min-height: 0; height: var(--bar); }
+  #shoot { width: 62px; padding: 0; min-height: 52px; font-size: .95rem; }
+  .ctl-spin { left: auto; right: max(6px, var(--safe-r)); bottom: calc(86px + var(--bar) + var(--safe-b)); width: 60px; height: 60px; }
+  .ctl-buttons { right: max(6px, var(--safe-r)); bottom: calc(154px + var(--bar) + var(--safe-b)); gap: 6px; }
+  #move { border-color: var(--chalk); background: #24405f; }
+  .ctl-buttons button { width: 60px; min-height: 40px; padding: 2px; justify-content: center; font-size: .74rem; line-height: 1.15; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .call-grid.upright { display: flex; }
+  .hud > .toolbar, .hud > .seats { width: 100%; }
+  /* duas linhas: som, vídeo e ajuda em cima; mesa embaixo */
+  .tool-group:nth-child(2) { order: 1; }
+  .tool-group button, .tool-group select { padding: 2px clamp(4px, 1.7vw, 8px); }
+  .tool-group select { width: clamp(74px, 21vw, 92px); }
+  .tool-group:nth-child(2) select { width: auto; }
+  .tool-group:first-child select { appearance: none; text-align: center; text-overflow: ellipsis; }
+  .tool-group input[type="range"] { width: clamp(34px, 11vw, 52px); }
+  /* mesa cheia: 4 por linha, com o nome cortado se precisar */
+  .seats:has(> :nth-child(5)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .seats:has(> :nth-child(5)) b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seats:has(> :nth-child(5)) .me b { text-decoration: underline; }
+  .seats:has(> :nth-child(5)) .me b::after { content: none; }
+  .seats:has(> :nth-child(5)) .score { margin-left: auto; padding: 0 4px; }
+  .seats:has(> :nth-child(5)) .seat { padding: 2px 5px; font-size: .76rem; }
+  .tray { position: fixed; margin: 0; left: max(6px, var(--safe-l)); bottom: calc(6px + var(--safe-b)); max-width: calc(100% - 82px); }
+  .badge { top: auto; right: 76px; bottom: calc(6px + var(--safe-b)); }
+  .center-actions { top: 60%; }
+  .log { left: 6px; right: 76px; bottom: calc(40px + var(--safe-b)); max-width: none; max-height: 112px; }
+  .skip { bottom: calc(4px + var(--safe-b)); min-height: 30px; padding: 2px 12px; }
+  #toast { bottom: calc(160px + var(--safe-b)); }
+  .tool-group:first-child:has(> :nth-child(6)) { flex-wrap: wrap; }
+  .video-box { left: 6px; bottom: calc(40px + var(--safe-b)); }
+  .turn-clock { top: calc(6px + var(--safe-t)); bottom: auto; left: auto; right: 6px; transform: none; padding: 4px 10px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  /* deitado: tudo o que é texto fica numa coluna à esquerda e a mesa ocupa a altura inteira */
+  .hud { width: calc(196px + var(--safe-l)); right: auto; bottom: 0; overflow-y: auto; scrollbar-width: thin; pointer-events: auto; padding-right: 0; gap: 3px; }
+  .controls { --bar: clamp(84px, 100dvh - 250px, 220px); }
+  .hud-top .link { padding: 2px; font-size: .8rem; }
+  .hud-top .code { min-height: 28px; padding: 2px 6px; font-size: .72rem; }
+  .hud-top .code, .hud-top .link { white-space: nowrap; }
+  .mode-name { max-width: 100%; }
+  .toolbar, .tool-group { width: 100%; }
+  /* primeiro o jogo (vez, regra, poderes), depois as opções: se faltar altura, o que rola é a barra */
+  .toolbar { gap: 5px; order: 4; }
+  .tool-group { flex-wrap: wrap; padding: 0; background: none; border: 0; }
+  .tool-group button, .tool-group select { min-height: 26px; padding: 0 6px; font-size: .74rem; flex: 1 1 40%; justify-content: center; }
+  .tool-group:first-child button:first-of-type { flex: 0 0 40px; }
+  .tool-group:first-child select { flex: 1 1 60%; }
+  .tool-group input[type="range"] { flex: 1 1 40%; width: 40px; min-width: 0; }
+  .seats { display: grid; width: 100%; gap: 3px; }
+  .seats:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seats:has(> :nth-child(5)) .stock { display: none; }
+  .seat b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seat .score { margin-left: auto; }
+  .seat { min-height: 23px; padding: 0 5px; font-size: .74rem; }
+  .seat.me b::after { content: none; }
+  .seat.me b { text-decoration: underline; }
+  .status { font-size: .73rem; padding: 3px 6px; }
+  .tray { margin: 0; order: 3; max-width: 100%; }
+  .video-box { left: calc(202px + var(--safe-l)); bottom: 6px; width: 200px; }
+  .log { left: calc(202px + var(--safe-l)); top: 6px; max-height: 40dvh; }
+  .turn-clock { top: 6px; bottom: auto; left: auto; right: calc(84px + var(--safe-r)); transform: none; padding: 4px 10px; }
+  #shoot { min-height: 46px; }
+}

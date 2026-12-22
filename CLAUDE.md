@@ -68,6 +68,7 @@ node scripts/smoke.mjs <url>         # teste rápido (padrão http://localhost:8
 | 24/10 | Repositório público no GitHub pessoal; publicação pelo GitHub a cada envio para o `main` | portfólio e deploy sem máquina local |
 | 22/12 | IDE agêntica do jogo neste repositório (`docs/ide`), fora do jogo publicado | agentes mudam os números e testam as tacadas; o dono assiste e julga |
 | 22/12 | Confirmado: mudança testada vai direto para o ar, sem perguntar | jogar a versão nova na hora |
+| 22/12 | No celular a mesa fica com a tela: opções todas à vista em linhas finas, sem os títulos dos blocos; força, efeito e Tacar numa coluna à direita; nenhum aviso cobre a mesa | a mesa ocupava de 8% a 21% da tela; agora, perto da metade |
 
 ## Testar no navegador
 
@@ -93,4 +94,4 @@ Logs: https://github.com/fernandorff/sinuca/actions. A Produção usa os segredo
 
 ## Publicar
 
-Automático: o push no `main` publica pela pipeline **Produção**. À mão (`npx vite build && npx wrangler deploy`) só em emergência, por quem tem a conta Cloudflare; depois, confira o `index-*.js` servido e rode `node scripts/smoke.mjs https://sinuca.fernandorffdev.com`.
+À mão, por quem tem a conta Cloudflare, com o `main` limpo e já enviado: `npx vite build && npx wrangler deploy` (o deploy leva o que está na pasta, não o commit). A pipeline **Produção** publicaria sozinha no push, mas falha no deploy porque o segredo `CLOUDFLARE_API_TOKEN` nunca foi criado (decisão do dono em 22/12: publicar à mão). Depois, confira o `index-*.js` servido e rode `node scripts/smoke.mjs https://sinuca.fernandorffdev.com`.

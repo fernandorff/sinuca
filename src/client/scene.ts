@@ -462,6 +462,9 @@ export function createScene(canvas: HTMLCanvasElement, mode: Mode) {
     }
   }
 
+  // o mesmo corte do style.css
+  const phone = matchMedia('(max-width: 700px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)');
+  let held: { portrait: boolean; pad: { top: number; right: number; bottom: number; left: number } } | null = null;
   function placeCamera() {
     const aspect = camera.aspect;
     const w = canvas.clientWidth;
@@ -478,6 +481,19 @@ export function createScene(canvas: HTMLCanvasElement, mode: Mode) {
       // com muitos jogadores a lista quebra em várias linhas (até 8 no celular): a mesa começa abaixo dela
       const seatsBottom = document.querySelector('.hud .seats')?.getBoundingClientRect().bottom ?? 0;
       pad.top = Math.max(pad.top, seatsBottom + 8);
+      if (phone.matches) {
+        // celular: nada em cima da mesa. Em pé, ela começa abaixo da última linha de texto; deitado, à direita da coluna
+        const box = (sel: string) => [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect());
+        // durante a tacada a mesa não muda de tamanho, mesmo que um aviso apareça ou suma
+        if (held?.portrait === portrait && document.querySelector('.hud.rolling')) Object.assign(pad, held.pad);
+        else if (portrait) {
+          pad.top = Math.max(0, ...box('.hud .toolbar, .hud .seats, .hud .status').map((r) => r.bottom)) + 4;
+          pad.bottom = Math.max(34, ...box('.hud .tray').map((r) => h - r.top + 4));
+          pad.right = 72;
+          pad.left = 4;
+        } else Object.assign(pad, { top: 4, right: 88, bottom: 4, left: Math.max(0, ...box('.hud .toolbar').map((r) => r.right)) + 6 });
+        held = { portrait, pad };
+      }
       const aw = Math.max(120, w - pad.left - pad.right);
       const ah = Math.max(120, h - pad.top - pad.bottom);
       // distância que cabe a mesa inteira na área livre, no sentido do comprimento e da largura
