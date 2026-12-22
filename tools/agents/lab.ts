@@ -1,5 +1,6 @@
 // What an agent does with the numbers of the game: list, try, change and bring back. One tool a run, JSON in and JSON out:
 //   node tools/agents/lab.ts numbers
+//   node tools/agents/lab.ts interface
 //   node tools/agents/lab.ts play '{"shot":"one-rail","changes":[{"file":"physics","field":"cushionReturn","value":0.8}]}'
 // With "-" the JSON comes from stdin; server.ts calls it that way. A new process each time, so the physics is always the one on
 // disk. It writes only in src/shared/data, and never commits nor publishes.
@@ -10,6 +11,7 @@ import { resolve } from 'node:path';
 import { FILES, changesOf, limitsOf, parseFile, parseHistory, type Data, type FileName, type HistoryEntry } from '../lab/data.ts';
 import { edit, valueAt, type Edit, type Texts } from '../lab/edit.ts';
 import { DIR, readPublished, type Published } from '../lab/files.ts';
+import { CATALOG, addressOf, usesOf } from '../pieces/catalog.ts';
 
 const IDE = 'http://127.0.0.1:5192/tools/ide/';
 type Args = { shot?: string; changes?: Edit[]; version?: string; request?: string; reason?: string; file?: FileName; field?: string; to?: 'before' | 'published' };
@@ -136,6 +138,7 @@ async function saved(dir: string, data: Data, published: Published | null, edits
 }
 
 export async function run(tool: string, args: Args, dir = DIR, published: Published | null = readPublished()): Promise<object> {
+  if (tool === 'interface') return CATALOG.map((e) => ({ ...e, ...(e.kind === 'piece' && { uses: usesOf(e.id).map((x) => x.id) }), address: addressOf(e.id) }));
   if (tool === 'numbers') return numbers(readDisk(dir), published);
   if (tool === 'play') {
     const disk = readDisk(dir);
@@ -166,7 +169,7 @@ export async function run(tool: string, args: Args, dir = DIR, published: Publis
     });
     return saved(dir, data, published, edits);
   }
-  throw new Error(`${tool}: não existe. Use numbers, play, change ou bring_back`);
+  throw new Error(`${tool}: não existe. Use numbers, play, change, bring_back ou interface`);
 }
 
 if (import.meta.main) {

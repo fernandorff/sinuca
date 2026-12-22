@@ -31,20 +31,18 @@ export function createControls(
   let aimTimer = 0;
 
   root.innerHTML = `
-    <div class="ctl-shoot">
-      <div class="ctl-power" id="power" role="slider" tabindex="0" aria-label="Força" aria-valuemin="0" aria-valuemax="100">
-        <div class="ctl-power-fill" id="power-fill"></div><span>Força<br><b id="power-pct"></b></span>
+    <div class="console" data-ui="rail">
+      <button id="cam" type="button" data-ui="key">Vista de mira</button>
+      <button id="move" type="button" data-ui="key" hidden>Mover branca</button>
+      <div class="ctl-spin" id="spin" data-ui="spin" aria-label="Efeito na branca"><div class="ctl-spin-dot" id="spin-dot"></div></div>
+      <div class="ctl-power" id="power" data-ui="power" role="slider" tabindex="0" aria-label="Força" aria-valuemin="0" aria-valuemax="100">
+        <div class="ctl-track" id="track" data-track></div><span>Força<b id="power-pct"></b></span>
       </div>
-      <button id="shoot" type="button" class="primary" title="Tacar (barra de espaço)">Tacar</button>
-    </div>
-    <div class="ctl-spin" id="spin" aria-label="Efeito na branca"><div class="ctl-spin-dot" id="spin-dot"></div></div>
-    <div class="ctl-buttons">
-      <button id="cam" type="button">Vista de mira</button>
-      <button id="move" type="button" hidden>Mover branca</button>
+      <button id="shoot" type="button" class="primary" data-ui="key" disabled title="Tacar (barra de espaço)">Tacar</button>
     </div>`;
   const $ = (id: string) => root.querySelector<HTMLElement>('#' + id)!;
   const powerEl = $('power');
-  const fill = $('power-fill');
+  const track = $('track');
   const pct = $('power-pct');
   const shootBtn = $('shoot') as HTMLButtonElement;
   const spin = $('spin');
@@ -140,12 +138,11 @@ export function createControls(
   }
   // a barra mostra a sua força ou, na vez dos outros, a de quem está jogando
   function showPower(p: number) {
-    fill.style.height = `${p * 100}%`;
     pct.textContent = `${Math.round(p * 100)}%`;
     powerEl.setAttribute('aria-valuenow', String(Math.round(p * 100)));
   }
   function powerAt(e: PointerEvent) {
-    const r = powerEl.getBoundingClientRect();
+    const r = track.getBoundingClientRect();
     setPower((e.clientY - r.top) / r.height);
   }
   powerEl.addEventListener('pointerdown', (e) => {
@@ -282,6 +279,7 @@ export function createControls(
       placing = false;
       placed = null;
       root.classList.toggle('off', !next);
+      shootBtn.disabled = !next; // fica no lugar, apagado: a coluna não muda de tamanho a cada vez
       moveBtn.hidden = !next?.ballInHand;
       moveBtn.classList.remove('on');
       moveBtn.textContent = 'Mover branca';

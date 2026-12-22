@@ -14,7 +14,7 @@ const RAIL_H = 0.042;
 const CUSHION_W = 0.045;
 const FRAME_W = 0.13;
 
-function ballTexture(mode: Mode, id: number): THREE.Texture {
+export function ballTexture(mode: Mode, id: number): THREE.Texture {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 128;
@@ -485,22 +485,26 @@ export function createScene(canvas: HTMLCanvasElement, mode: Mode) {
       const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       // área livre, sem o HUD do topo, a coluna da força à direita e os botões de baixo (no celular)
       const pad = portrait ? { top: 150, right: 96, bottom: 110, left: 12 } : { top: 118, right: 104, bottom: 16, left: 16 };
-      // com muitos jogadores a lista quebra em várias linhas (até 8 no celular): a mesa começa abaixo dela
-      const seatsBottom = document.querySelector('.hud .seats')?.getBoundingClientRect().bottom ?? 0;
-      pad.top = Math.max(pad.top, seatsBottom + 8);
-      if (phone.matches) {
+      const box = (sel: string) => [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+      const rolling = document.querySelector('.hud.rolling');
+      // durante a tacada a mesa não muda de tamanho, mesmo que um aviso apareça ou suma
+      if (held?.portrait === portrait && rolling) Object.assign(pad, held.pad);
+      else if (phone.matches) {
         // celular: nada em cima da mesa. Em pé, ela começa abaixo da última linha de texto; deitado, à direita da coluna
-        const box = (sel: string) => [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect());
-        // durante a tacada a mesa não muda de tamanho, mesmo que um aviso apareça ou suma
-        if (held?.portrait === portrait && document.querySelector('.hud.rolling')) Object.assign(pad, held.pad);
-        else if (portrait) {
-          pad.top = Math.max(0, ...box('.hud .toolbar, .hud .seats, .hud .status').map((r) => r.bottom)) + 4;
+        if (portrait) {
+          pad.top = Math.max(0, ...box('.hud .toolbar, .hud .seats, .hud .status').map((r) => r.bottom)) + 8;
           pad.bottom = Math.max(34, ...box('.hud .tray').map((r) => h - r.top + 4));
-          pad.right = 72;
+          pad.right = 78;
           pad.left = 4;
         } else Object.assign(pad, { top: 4, right: 88, bottom: 4, left: Math.max(0, ...box('.hud .toolbar').map((r) => r.right)) + 6 });
-        held = { portrait, pad };
+      } else if (document.querySelector('.hud')) {
+        // computador: a mesa fica no meio das faixas de cima, da esquerda (bolas caídas, jogadas, vídeo) e da direita (tacada)
+        pad.top = Math.max(0, ...box('.hud-top, .hud .toolbar, .hud .seat, .hud .status').map((r) => r.bottom)) + 12;
+        pad.left = Math.max(64, ...box('.hud .tray, .hud .log, .video-box:not(.mini)').map((r) => r.right + 12));
+        pad.right = Math.max(16, ...box('.console').map((r) => w - r.left + 10));
+        pad.bottom = 12;
       }
+      held = { portrait, pad };
       const aw = Math.max(120, w - pad.left - pad.right);
       const ah = Math.max(120, h - pad.top - pad.bottom);
       // distância que cabe a mesa inteira na área livre, no sentido do comprimento e da largura

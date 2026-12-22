@@ -59,11 +59,13 @@ export function dataFiles(): Plugin {
       FILES.forEach(readNumbers);
       // git writes here whenever origin/main moves
       const log = resolve(ROOT, git('rev-parse', '--git-path', 'logs/refs/remotes/origin/main').trim());
-      watchFile(log, { interval: 2000 }, () => {
+      const moved = () => {
         published = readPublished();
         hot.send('lab:data');
-      });
-      server.httpServer?.on('close', () => unwatchFile(log));
+      };
+      watchFile(log, { interval: 2000 }, moved);
+      // only its own: when Vite starts again, the old server closes after the new one is already watching
+      server.httpServer?.on('close', () => unwatchFile(log, moved));
       server.middlewares.use('/lab/data', (req, res) => {
         const json = (x: unknown, status = 200) => void res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(x));
         if (req.method !== 'GET') return json('read only', 405);

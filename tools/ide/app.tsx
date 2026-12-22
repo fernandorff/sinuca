@@ -1,6 +1,6 @@
-// The IDE's shell: tools, top bar, list of shots, the table in an iframe with the timeline under it, inspector and status bar.
+// The IDE's shell, and its first tool, "Tacadas": top bar, list of shots, the table in an iframe with the timeline under it, inspector and status bar.
 import { clsx } from 'clsx';
-import { ArrowRight, Crosshair, Maximize, RotateCcw, Target } from 'lucide-react';
+import { ArrowRight, Crosshair, Maximize, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compareAll, groupsOf } from '../lab/compare.ts';
 import { changesOf, type DataAnswer } from '../lab/data.ts';
@@ -9,9 +9,11 @@ import type { LabCommand, LabState } from '../lab/protocol.ts';
 import { labShots } from '../lab/shots.ts';
 import { onKey } from './ide-keys.ts';
 import { Inspector } from './inspector.tsx';
+import { Interface } from './interface.tsx';
 import { Choice, barButton } from './parts.tsx';
 import { ShotList } from './shot-list.tsx';
 import { Timeline } from './timeline.tsx';
+import { Tools } from './tools.tsx';
 import { TopBar } from './top-bar.tsx';
 import { errorText } from './numbers.ts';
 import { useData } from './use-data.ts';
@@ -19,7 +21,7 @@ import { useLab } from './use-lab.ts';
 
 // the shot lives in the address: a reload stays in place, and an agent can point him to one
 const asked = new URLSearchParams(location.search);
-const FIRST = asked.get('shot') ?? '';
+let first = asked.get('shot') ?? '';
 // &t=8.31 opens paused at that moment, for the picture an agent takes
 const AT = asked.get('t');
 // n makes every address another, so that the table always loads again. keep: a number changed and the shot is the same, so it goes
@@ -31,18 +33,24 @@ function page(id: string, play: boolean, state: LabState | null, keep: boolean) 
 }
 
 export function App() {
-  const { answer, rev, lost } = useData();
-  if (!answer) return <p className="grid h-screen place-items-center text-muted">{lost ? <span role="alert" className="text-bad">Os números do jogo não vieram: <span className="font-mono text-text">{lost}</span></span> : 'Lendo os números do jogo…'}</p>;
-  return <Lab answer={answer} rev={rev} lost={lost} />;
+  const [tool, setTool] = useState(asked.has('show') ? 'interface' : 'shots');
+  if (tool === 'interface') return <Interface onTool={() => { history.replaceState(null, '', first ? `?shot=${first}` : location.pathname); setTool('shots'); }} />;
+  return <Shots onTool={() => setTool('interface')} />;
 }
 
-function Lab({ answer, rev, lost }: { answer: DataAnswer; rev: number; lost: string }) {
+function Shots({ onTool }: { onTool: () => void }) {
+  const { answer, rev, lost } = useData();
+  if (!answer) return <p className="grid h-screen place-items-center text-muted">{lost ? <span role="alert" className="text-bad">Os números do jogo não vieram: <span className="font-mono text-text">{lost}</span></span> : 'Lendo os números do jogo…'}</p>;
+  return <Lab onTool={onTool} answer={answer} rev={rev} lost={lost} />;
+}
+
+function Lab({ onTool, answer, rev, lost }: { onTool: () => void; answer: DataAnswer; rev: number; lost: string }) {
   const { now, published, errors } = answer;
   const frame = useRef<HTMLIFrameElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const lab = useLab(frame);
   const shots = useMemo(() => labShots(now.tables), [now]);
-  const [id, setId] = useState(() => (shots.some((s) => s.id === FIRST) ? FIRST : 'one-rail'));
+  const [id, setId] = useState(() => (shots.some((s) => s.id === first) ? first : 'one-rail'));
   const [play, setPlay] = useState(asked.get('mode') === 'play');
   const [src, setSrc] = useState(() => page(id, play, null, false) + (AT ? `&t=${Number(AT) || 0}` : ''));
   const test = shots.find((s) => s.id === id)!;
@@ -66,6 +74,7 @@ function Lab({ answer, rev, lost }: { answer: DataAnswer; rev: number; lost: str
     setId(next);
     setPlay(mode);
     setSrc(page(next, mode, state, false));
+    first = next;
     history.replaceState(null, '', `?shot=${next}${mode ? '&mode=play' : ''}`);
   };
   const show = (next: string) => {
@@ -113,9 +122,7 @@ function Lab({ answer, rev, lost }: { answer: DataAnswer; rev: number; lost: str
   return (
     <div className="grid h-screen grid-cols-[68px_272px_minmax(0,1fr)_340px] grid-rows-[48px_minmax(0,1fr)_30px] max-[1600px]:grid-cols-[68px_240px_minmax(0,1fr)_300px]">
       <TopBar shot={play ? 'Sua tacada' : test.name} state={state} broken={!!lab.error} play={play} ended={ended} onPlay={(mode) => mode !== play && open(id, mode)} send={send} />
-      <nav aria-label="Ferramentas" className="flex flex-col items-center border-r border-line bg-panel py-2">
-        <button type="button" aria-current className="flex h-[54px] w-[62px] flex-col items-center justify-center gap-1 rounded-md bg-raised text-xs"><Target size={20} />Tacadas</button>
-      </nav>
+      <Tools tool="shots" onTool={onTool} />
       <ShotList shot={test} play={play} groups={groups} marks={marks} onPick={show} />
       <main className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[44px_minmax(0,1fr)_minmax(214px,27%)]">
         <div className="flex items-center gap-5 border-b border-line bg-panel px-2.5 text-[13px] whitespace-nowrap text-muted">

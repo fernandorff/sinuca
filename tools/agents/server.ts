@@ -32,6 +32,7 @@ const TOOLS = [
     description: 'Brings one number back to what it was before its last change, or to the published one. It is a change too, with its own line in the history.',
     inputSchema: input({ file, field: text('As in `numbers`.'), to: { type: 'string', enum: ['before', 'published'] }, version, request }, ['file', 'field', 'to', 'version', 'request']),
   },
+  { name: 'interface', description: 'Every whole screen and every 3D piece of the interface of the game: id, name, file, where it is used and the address that shows it live (`npm run ide` running; add &size=phone or &size=phone-side for the phone).', inputSchema: input({}), annotations: { readOnlyHint: true } },
 ];
 const INSTRUCTIONS = `Tunes the numbers of the pool game Sinuquinha do Pix. The owner says how it feels ("a tabela está morta"); you find the number.
 1. numbers: which one is it. 2. play with changes: try values, nothing is written. 3. change: write the one you chose, with his words. 4. play with shot: open the address in \`picture\` with the browser you already have (never start another one; it needs \`npm run ide\` running), wait for "Pausado" and take the picture. 5. Answer him in Portuguese with what changed and the picture. What to do before it goes live is in CLAUDE.md, "IDE para agentes".`;

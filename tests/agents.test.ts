@@ -46,6 +46,12 @@ describe('trocar um número no texto', () => {
 });
 
 describe('as ferramentas', () => {
+  it('interface: cada tela e cada peça, com o endereço de cada uma', async () => {
+    const list: { id: string; address: string; uses?: string[] }[] = await run('interface');
+    expect(list.find((e) => e.id === 'my-turn')!.address).toBe('http://127.0.0.1:5192/tools/ide/?show=my-turn');
+    expect(list.find((e) => e.id === 'token')!.uses).toEqual(['powers']);
+  });
+
   it('numbers: tudo que se ajusta, com nome, limite, publicado e versão', async () => {
     const { numbers, shots, version, history } = await run('numbers');
     expect(numbers.find((n: { field: string }) => n.field === 'cushionReturn')).toEqual({ file: 'physics', field: 'cushionReturn', name: 'Quanto a tabela devolve', now: 0.75, published: 0.75, limits: [0, 1], onScreen: '0,75' });
@@ -152,7 +158,7 @@ it('o servidor fala MCP: apresentação, lista, chamada, erro de ferramenta e li
   const of = (id: number | null) => answers.find((a) => a.id === id);
   expect(answers).toHaveLength(7);
   expect([of(0).error.code, of(1).result.protocolVersion, of(5).result, of(null).error.code]).toEqual([-32601, '2025-11-25', {}, -32700]);
-  expect(of(2).result.tools.map((t: { name: string }) => t.name)).toEqual(['numbers', 'play', 'change', 'bring_back']);
+  expect(of(2).result.tools.map((t: { name: string }) => t.name)).toEqual(['numbers', 'play', 'change', 'bring_back', 'interface']);
   expect(JSON.parse(of(3).result.content[0].text).shots[0].id).toBe('one-rail');
   expect([of(4).result.isError, of(4).result.content[0].text]).toEqual([true, expect.stringContaining('não existe')]);
 });

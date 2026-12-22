@@ -8,7 +8,8 @@ import { connect } from './net.ts';
 import { createScene } from './scene.ts';
 import { createMusic, TRACKS, type TrackId } from './music.ts';
 import { createSound } from './sound.ts';
-import { askName, banner, el, renderHud, renderLobby, screen, toast, type RoomInfo } from './ui.ts';
+import { ask, askName, banner, el, renderHud, renderLobby, screen, setClock, toast, turnClock, type RoomInfo } from './ui.ts';
+import { createLayer } from './ui3d/layer.ts';
 import { createVideo, videoId } from './youtube.ts';
 
 // localStorage pode falhar (aba anônima, dados bloqueados): cai para a memória
@@ -81,11 +82,11 @@ function startRoom(id: string, name: string) {
   const hud = el('div', { class: 'hud' });
   const ctl = el('div', { class: 'controls off' });
   // vídeo do YouTube da mesa: fica fora do HUD para não ser recriado a cada atualização
-  const videoBox = el('div', { class: 'video-box', hidden: true });
+  const videoBox = el('div', { class: 'video-box', 'data-ui': 'screen', hidden: true });
   let videoMini = store.get('sinuca:videoMini') === '1';
   videoBox.classList.toggle('mini', videoMini);
   // contagem do limite de tempo por jogada: fora do HUD, atualizada sozinha a cada 1/4 de segundo
-  const clock = el('div', { class: 'turn-clock', hidden: true, role: 'timer' });
+  const clock = turnClock();
   ui.replaceChildren(hud, ctl, videoBox, clock);
   const video = createVideo(videoBox);
   let videoPlaying = false;
@@ -163,13 +164,11 @@ function startRoom(id: string, name: string) {
     const g = r?.game;
     const limit = r?.turnLimit ?? 0;
     if (!r || !g || !limit || r.phase !== 'aiming' || r.rolling || animating || r.turnStartedAt === undefined) {
-      clock.hidden = true;
+      setClock(clock, '', null);
       return;
     }
     const left = Math.ceil((r.turnStartedAt + limit * 1000 - (Date.now() + clockSkew)) / 1000);
-    clock.hidden = false;
-    clock.replaceChildren(el('span', { class: 'wide' }, `${r.seats[g.turn]?.name ?? 'Vez'}: `), `${Math.max(0, left)} s`);
-    clock.classList.toggle('low', left <= 5);
+    setClock(clock, r.seats[g.turn]?.name ?? 'Vez', left);
     const c = view?.controls;
     if (left <= 0 && c?.active && firedFor !== r.turnStartedAt) {
       firedFor = r.turnStartedAt;
@@ -197,12 +196,12 @@ function startRoom(id: string, name: string) {
     rematch: () => net.send({ t: 'rematch' }),
     rerack: () => net.send({ t: 'rerack' }),
     // o voto que completa a maioria expulsa na hora: pergunta antes
-    kick: (seat: number, name: string, decides: boolean) => {
-      if (!decides || confirm(`Expulsar ${name} desta mesa? Ele fica assistindo e só volta se vocês votarem.`)) net.send({ t: 'kick', seat });
+    kick: async (seat: number, name: string, decides: boolean) => {
+      if (!decides || (await ask(`Expulsar ${name}?`, 'Quem sai fica assistindo e só volta se vocês votarem.', 'Expulsar')) !== null) net.send({ t: 'kick', seat });
     },
     // no meio do jogo pergunta antes: o placar de todos zera
-    reset: () => {
-      if (room?.phase === 'over' || confirm('Começar uma nova partida? O placar zera e a mesa volta para a espera, para entrar mais gente.')) net.send({ t: 'reset' });
+    reset: async () => {
+      if (room?.phase === 'over' || (await ask('Nova partida?', 'O placar zera e a mesa volta para a espera, para entrar mais gente.', 'Começar outra')) !== null) net.send({ t: 'reset' });
     },
     skip: () => (skip = skippable),
     musicVolume(v: number) {
@@ -218,9 +217,9 @@ function startRoom(id: string, name: string) {
       if (!videoPlaying) music.play(id);
       draw();
     },
-    video() {
-      const link = prompt('Cole o link do vídeo do YouTube (toca para a mesa toda):');
-      if (!link) return;
+    async video() {
+      const link = await ask('Vídeo da mesa', 'Toca para a mesa toda, no lugar do que estiver tocando.', 'Tocar', { label: 'Link do YouTube', placeholder: 'Cole o link do YouTube' });
+      if (link === null) return;
       const id = videoId(link);
       if (id) net.send({ t: 'video', id });
       else toast('Não reconheci esse link do YouTube.');
@@ -428,5 +427,9 @@ function startRoom(id: string, name: string) {
   }
 }
 
+try {
+  createLayer();
+} catch {
+  // sem WebGL: fica a tela simples do style.css (:root:not(.ui3d))
+}
 main();
-

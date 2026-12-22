@@ -19,9 +19,10 @@ src/shared/   lógica do jogo, roda igual no servidor e no navegador
   log.ts        uma linha de texto por jogada, montada no servidor
 src/worker/   Cloudflare Worker + Durable Objects: room-do.ts (uma mesa por objeto), lobby.ts (lista de mesas)
 src/client/   navegador: main.ts (laço e rede), scene.ts (Three.js), controls.ts (mira, força, efeito), ui.ts (telas e HUD),
+              ui3d/ (o corpo 3D de cada elemento com data-ui; como funciona em docs/ide/interface.md),
               look.ts (cor das bolas), music.ts e sound.ts (Web Audio), youtube.ts, rules-text.ts (menu Regras)
 scripts/      smoke.mjs (teste rápido contra uma mesa de verdade), scenarios.mjs (cenários de várias pessoas)
-tools/        IDE do jogo, só no computador de quem desenvolve: lab/ (na mesa do jogo, as 19 tacadas de teste e "Eu jogo", em que o dono mira e taca com os controles do jogo), ide/ (a tela em React)
+tools/        IDE do jogo, só no computador de quem desenvolve: lab/ (na mesa do jogo, as 19 tacadas de teste e "Eu jogo", em que o dono mira e taca com os controles do jogo), ide/ (a tela em React), pieces/ (as telas e peças da interface, soltas, com jogadores de exemplo)
               e agents/ (as ferramentas dos agentes: server.ts é o servidor MCP do .mcp.json, lab.ts faz o trabalho).
               Fora do jogo publicado: nada em src/ importa daqui (tests/lab.test.ts)
 tests/        Vitest (física, regras, mesa, protocolo, log, laboratório)
@@ -36,7 +37,7 @@ npx vite build && npx wrangler dev   # servidor + cliente em http://localhost:87
 npx tsc --noEmit -p .                # tipos do cliente e do compartilhado
 npx tsc --noEmit -p src/worker       # tipos do servidor
 npx tsc --noEmit -p tools            # tipos da IDE
-npm run ide                          # IDE em http://127.0.0.1:5192/tools/ide/ (?shot=one-rail abre numa tacada; &mode=play abre em "Eu jogo")
+npm run ide                          # IDE em http://127.0.0.1:5192/tools/ide/ (?shot=one-rail abre numa tacada; ?show=my-turn abre numa tela ou peça da interface; &mode=play abre em "Eu jogo")
                                      # mudou um número no arquivo, a tela mostra sozinha ao lado do publicado (origin/main)
 npx vitest run                       # testes
 npx vite build                       # build do cliente (dist/)
@@ -53,6 +54,7 @@ node scripts/smoke.mjs <url>         # teste rápido (padrão http://localhost:8
 - **Regras e mesa são funções puras:** `room.ts` e `rules/*` não falam com a Cloudflare; o Durable Object só entrega mensagens, grava o estado e agenda o alarme (`nextAlarm`). Teste novo vai direto na função pura.
 - **Protocolo é fronteira de confiança:** toda mensagem nova é validada em `parseClientMessage` (tipos, limites, chaves conhecidas). O servidor confere o que o cliente manda (vez, poder em estoque, assento).
 - **Mesa gravada sobrevive à versão nova:** campo novo do `RoomState` é opcional e lido com padrão (`s.log ?? []`), porque mesas abertas antes do deploy continuam no Durable Object. O cliente recarrega sozinho quando o `index-*.js` do ar muda (nunca no meio de uma tacada).
+- **Interface em 3D:** elemento novo leva `data-ui` com uma peça de `ui3d/pieces.ts`, sem fundo, borda ou sombra no CSS; peça ou tela nova entra em `tools/pieces/catalog.ts`. Confira na IDE (ferramenta Interface) no computador e nos dois jeitos do celular.
 - **Texto que o jogador vê** em português simples; regra nova de modo também vai para `rules-text.ts` (menu Regras).
 
 ## IDE para agentes: mudar um número do jogo

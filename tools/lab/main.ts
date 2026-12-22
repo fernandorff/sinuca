@@ -3,6 +3,7 @@
 import { advanceScene, drawScene, realFrame, realNow } from './clock-page.ts';
 import { createControls } from '../../src/client/controls.ts';
 import { createScene } from '../../src/client/scene.ts';
+import { createLayer } from '../../src/client/ui3d/layer.ts';
 import { cueOk } from '../../src/shared/room.ts';
 import type { Shot } from '../../src/shared/physics.ts';
 import type { GameState } from '../../src/shared/rules/index.ts';
@@ -26,7 +27,10 @@ const shots = labShots(now.tables);
 const index = Math.max(0, shots.findIndex((s) => s.id === asked.get('shot')));
 const test = shots[index]; // the test shot of the address
 const playing = asked.get('mode') === 'play';
-if (playing) document.body.classList.add('play');
+if (playing) {
+  document.body.classList.add('play');
+  createLayer(realFrame);
+}
 let view: View = asked.get('view') === 'aim' ? 'aim' : 'top';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!;

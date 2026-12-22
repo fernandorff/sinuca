@@ -3,6 +3,7 @@ import { clsx } from 'clsx';
 import { ChevronRight, Crosshair, Hand, Pause, Play, Repeat, RotateCcw, Square, StepBack, StepForward } from 'lucide-react';
 import { SPEEDS, type LabCommand, type LabState } from '../lab/protocol.ts';
 import { Choice, Kbd, barButton, number } from './parts.tsx';
+import { Mark } from './tools.tsx';
 
 // ended: his shot is over, and rests on its last picture
 type Props = { shot: string; state: LabState | null; broken: boolean; play: boolean; ended: boolean; onPlay: (play: boolean) => void; send: (m: LabCommand) => void };
@@ -15,9 +16,7 @@ export function TopBar({ shot, state, broken, play, ended, onPlay, send }: Props
   const mode = broken ? 'Com erro' : !state ? 'Carregando' : aiming ? 'Mirando' : !running ? 'Parado' : ended ? 'Acabou' : paused ? 'Pausado' : 'Rodando';
   return (
     <header className="col-span-full flex items-center border-b border-line bg-panel pr-4">
-      <span aria-hidden className="grid w-[67px] shrink-0 place-items-center">
-        <span className="grid size-7 place-items-center rounded-full border border-line bg-black"><span className="grid size-3.5 place-items-center rounded-full bg-[#f4f1e8] text-[10px] leading-none font-semibold text-[#111]">8</span></span>
-      </span>
+      <Mark />
       <nav aria-label="Onde você está" className="flex min-w-0 items-center gap-2 pl-4 text-muted">
         <span className="font-semibold text-text">Tacadas</span>
         <ChevronRight size={14} />
