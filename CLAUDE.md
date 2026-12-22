@@ -66,6 +66,8 @@ node scripts/smoke.mjs <url>         # teste rápido (padrão http://localhost:8
 | 17/10 | **Snooker com poderes** como modo separado; cada cor encaçapada dá um poder fixo para guardar | snooker de sempre continua igual |
 | 18/10 | **Mata-mata** (4 vermelhas, 4 amarelas, sozinho, 1x1 ou 2x2): a primeira bola sem falta define a cor; falta = sai uma bola do adversário (a mais longe das caçapas, nunca a última); a última bola é cantada | regra da sinuca de bar |
 | 24/10 | Repositório público no GitHub pessoal; publicação pelo GitHub a cada envio para o `main` | portfólio e deploy sem máquina local |
+| 22/12 | IDE agêntica do jogo neste repositório (`docs/ide`), fora do jogo publicado | agentes mudam os números e testam as tacadas; o dono assiste e julga |
+| 22/12 | Confirmado: mudança testada vai direto para o ar, sem perguntar | jogar a versão nova na hora |
 
 ## Testar no navegador
 
