@@ -3,10 +3,10 @@
   "rollFriction": 0.01,
   "ballReturn": 0.95,
   "ballFriction": 0.06,
-  "cushionReturn": 0.75,
+  "cushionReturn": 0.8,
   "cushionSpin": 0.6,
-  "maxSpeed": 6,
+  "maxSpeed": 7,
   "followDraw": 1.2,
-  "sideSpin": 0.5,
+  "sideSpin": 0.7,
   "sideFade": 0.995
 }

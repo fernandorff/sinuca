@@ -1,1 +1,29 @@
-[]
+[
+  {
+    "date": "2026-12-22T17:01",
+    "file": "physics",
+    "field": "cushionReturn",
+    "before": 0.75,
+    "after": 0.8,
+    "request": "o que incomoda ao jogar: a tabela, a força e a rolagem, o efeito",
+    "reason": "tabela mais viva, tacada máxima mais forte e efeito lateral que aparece mais na tabela; rolagem e puxada ficam, porque já estão no valor comum de uma mesa de verdade"
+  },
+  {
+    "date": "2026-12-22T17:01",
+    "file": "physics",
+    "field": "maxSpeed",
+    "before": 6,
+    "after": 7,
+    "request": "o que incomoda ao jogar: a tabela, a força e a rolagem, o efeito",
+    "reason": "tabela mais viva, tacada máxima mais forte e efeito lateral que aparece mais na tabela; rolagem e puxada ficam, porque já estão no valor comum de uma mesa de verdade"
+  },
+  {
+    "date": "2026-12-22T17:01",
+    "file": "physics",
+    "field": "sideSpin",
+    "before": 0.5,
+    "after": 0.7,
+    "request": "o que incomoda ao jogar: a tabela, a força e a rolagem, o efeito",
+    "reason": "tabela mais viva, tacada máxima mais forte e efeito lateral que aparece mais na tabela; rolagem e puxada ficam, porque já estão no valor comum de uma mesa de verdade"
+  }
+]
