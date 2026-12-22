@@ -65,7 +65,14 @@ O dono diz o que sente ("a tabela está morta"); o agente acha o número, testa,
 4. Imagem: `play` com `shot` dá o endereço (`picture`); abra no navegador que você já usa, com `npm run ide` no ar, e espere "Pausado". Nunca suba outro navegador para isso.
 5. `bring_back` volta um número ao de antes ou ao publicado.
 
-**Antes de ir para o ar:** com o número mudado, `tests/same-shots.test.ts` falha de propósito. Copie para `tests/fixtures/same-shots.json` os valores novos da mensagem de erro, rode os gates e publique como qualquer mudança do jogo (seção Publicar). Medida de mesa pede cuidado a mais: bolas de partidas abertas podem ficar fora da mesa nova.
+**Antes de ir para o ar:** alguns testes falham de propósito, porque guardam o jogo de hoje. Confira que só falhou o que você quis mudar e atualize o valor esperado. Depois, gates e publicação como qualquer mudança do jogo (seção Publicar).
+
+| Mudou | O que falha | Também |
+|---|---|---|
+| física | `same-shots` (copie para `tests/fixtures/same-shots.json` os valores novos da mensagem de erro) | |
+| medida de mesa | `same-shots` e `tableFrom` | bolas de partidas abertas podem ficar fora da mesa nova |
+| poder | `same-shots` e, às vezes, o teste do poder | o texto em `rules-text.ts`, se citar o número |
+| pontos de falta | os testes da regra do modo | o texto em `rules-text.ts`, que traz o número escrito |
 
 ## Decisões de produto (não desfazer sem combinar)
 
