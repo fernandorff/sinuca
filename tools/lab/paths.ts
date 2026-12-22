@@ -85,7 +85,10 @@ export function createPaths(svg: SVGSVGElement, canvas: HTMLCanvasElement, scene
       for (const e of [under, dots]) e.setAttribute('points', all.join(' '));
       return { id, all, end: all[all.length - 1] };
     });
-    lined = [...points.values(), ...dotted.map((d) => d.all)].flat();
+    const ends = [...points.values(), ...dotted.map((d) => d.all)];
+    // and the ring where each one ends
+    const rim = ([x, y]: Point): Point[] => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [x + Math.cos((k * Math.PI) / 4) * radius, y + Math.sin((k * Math.PI) / 4) * radius]);
+    lined = [...ends.flat(), ...ends.flatMap((all) => rim(all[all.length - 1]))];
     starts = [];
     taken = [];
     const names = [...new Set([...ids, ...old.map((o) => o.id)])].map((id) => ballName(shot.mode, id));
@@ -135,7 +138,7 @@ export function createPaths(svg: SVGSVGElement, canvas: HTMLCanvasElement, scene
   function label([x, y]: Point, text: string, colour: string) {
     const w = text.length * 8.5;
     const gap = radius + 16;
-    const spots: Point[] = [[x, y - gap], [x, y + gap], [x + gap + w / 2 - 4, y], [x - gap - w / 2 + 4, y]];
+    const spots: Point[] = [[x, y - gap], [x, y + gap], [x + gap + w / 2 - 4, y], [x - gap - w / 2 + 4, y], [x, y - gap - 20], [x, y + gap + 20]];
     const covers = ([cx, cy]: Point) => {
       const inside = ([px, py]: Point) => Math.abs(px - cx) < w / 2 + 3 && Math.abs(py - cy) < 11;
       const outside = cx < w / 2 || cx > innerWidth - w / 2 || cy < 12 || cy > innerHeight - 12;

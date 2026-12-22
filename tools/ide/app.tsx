@@ -117,7 +117,7 @@ function Lab({ answer, rev, lost }: { answer: DataAnswer; rev: number; lost: str
         <button type="button" aria-current className="flex h-[54px] w-[62px] flex-col items-center justify-center gap-1 rounded-md bg-raised text-xs"><Target size={20} />Tacadas</button>
       </nav>
       <ShotList shot={test} play={play} groups={groups} marks={marks} onPick={show} />
-      <main className="grid min-h-0 grid-rows-[44px_minmax(0,1fr)_minmax(214px,27%)]">
+      <main className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[44px_minmax(0,1fr)_minmax(214px,27%)]">
         <div className="flex items-center gap-5 border-b border-line bg-panel px-2.5 text-[13px] whitespace-nowrap text-muted">
           <span className={clsx('flex items-center gap-5 pl-1 max-[1600px]:gap-3 max-[1600px]:[&_i]:w-5', (view !== 'top' || aiming) && 'invisible')}>
             <span className="flex items-center gap-2"><i className="w-8 border-t-[3px] border-[#f7f4ea]" />Branca</span>
@@ -146,9 +146,9 @@ function Lab({ answer, rev, lost }: { answer: DataAnswer; rev: number; lost: str
           <Timeline shot={shot} played={played} was={was} changes={changes} t={state?.t ?? -1} send={send}>
             {play && (
               <span className="flex shrink-0 gap-1.5 pl-4 text-sm font-normal">
-                <button type="button" title="As mesmas bolas e a mesma mira" onClick={() => send({ cmd: 'stop' })} className={clsx(barButton, ended ? 'bg-play font-semibold !text-on-play enabled:hover:!bg-play' : 'inset-ring inset-ring-line')}><Crosshair size={16} />Mirar de novo</button>
-                <button type="button" title="Com as bolas onde elas pararam" onClick={() => send({ cmd: 'follow' })} className={clsx(barButton, 'inset-ring inset-ring-line')}><ArrowRight size={16} />Seguir daqui</button>
-                <button type="button" title="A mesa como no começo" onClick={() => open(id, true)} className={clsx(barButton, 'inset-ring inset-ring-line')}><RotateCcw size={16} />Arrumar a mesa</button>
+                <button type="button" title="As mesmas bolas e a mesma mira" onClick={() => send({ cmd: 'stop' })} className={clsx(barButton, ended ? 'bg-play font-semibold !text-on-play enabled:hover:!bg-play' : 'inset-ring inset-ring-line')}><Crosshair size={16} className="max-[1600px]:hidden" />Mirar de novo</button>
+                <button type="button" title="Com as bolas onde elas pararam" onClick={() => send({ cmd: 'follow' })} className={clsx(barButton, 'inset-ring inset-ring-line')}><ArrowRight size={16} className="max-[1600px]:hidden" />Seguir daqui</button>
+                <button type="button" title="A mesa como no começo" onClick={() => open(id, true)} className={clsx(barButton, 'inset-ring inset-ring-line')}><RotateCcw size={16} className="max-[1600px]:hidden" />Arrumar a mesa</button>
               </span>
             )}
           </Timeline>

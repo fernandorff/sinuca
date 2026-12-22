@@ -47,7 +47,7 @@ export function Timeline({ shot, played, was, changes, t, send, children }: Prop
   return (
     <section aria-label="A tacada no tempo" className="flex min-h-0 flex-col border-t border-line bg-panel">
       <p className="flex h-[50px] shrink-0 items-center border-b border-line px-3.5 text-[19px] font-semibold">
-        <span className="min-w-0 flex-1 truncate">{now1} {before && <span className="ml-2 font-normal text-muted">{before}</span>}</span>
+        <span className={clsx('min-w-0 flex-1 truncate', before && 'max-[1600px]:text-base max-[1600px]:leading-tight')}>{now1} {before && <span className="ml-2 font-normal text-muted max-[1600px]:ml-0 max-[1600px]:block max-[1600px]:truncate max-[1600px]:text-[13px]">{before}</span>}</span>
         {children ?? (changes.length > 0 && <span className="shrink-0 pl-4 max-[1600px]:hidden text-sm font-normal text-muted"><Arrow row={changeRow(changes[0])} />{changes.length > 1 && ` e mais ${changes.length - 1}`}</span>)}
       </p>
       <div className="flex h-11 shrink-0 items-center gap-3.5 border-b border-line px-3.5 font-mono text-[13px] text-muted tabular-nums">
